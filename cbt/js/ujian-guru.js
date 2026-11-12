@@ -11,6 +11,8 @@ const state = {
   ujian: [],
   ujianSoal: [],        // semua baris { ujian_id, soal_id, urutan }
   bank: [],
+  kelas: [],
+  targetKelas: new Set(),
   editingId: null,
   selectedUjianId: null,
   picked: new Set(),    // soal_id yang dicentang untuk paket terpilih
@@ -59,6 +61,20 @@ function jumlahSoal(ujianId) {
   return state.ujianSoal.filter((row) => row.ujian_id === ujianId).length;
 }
 
+function renderTargetKelas() {
+  const box = $("kelas-target-list");
+  box.innerHTML = state.kelas.map((kelas) => `<label class="flex cursor-pointer items-center gap-1.5 rounded border border-slate-200 px-2 py-1.5 text-[11px] text-slate-600 hover:border-indigo-300"><input type="checkbox" data-kelas-id="${kelas.id}" ${state.targetKelas.has(kelas.id) ? "checked" : ""} class="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600" />${esc(kelas.nama)}</label>`).join("");
+}
+
+async function simpanTargetKelas(ujianId) {
+  const hapus = await db.from("ujian_kelas").delete().eq("ujian_id", ujianId);
+  if (hapus.error) throw hapus.error;
+  const rows = [...state.targetKelas].map((kelasId) => ({ ujian_id: ujianId, kelas_id: kelasId }));
+  if (!rows.length) return;
+  const tambah = await db.from("ujian_kelas").insert(rows);
+  if (tambah.error) throw tambah.error;
+}
+
 function soalidsUntuk(ujianId) {
   return state.ujianSoal
     .filter((row) => row.ujian_id === ujianId)
@@ -87,6 +103,7 @@ function renderPaket() {
     .map((item) => {
       const jumlah = jumlahSoal(item.id);
       const dipilih = state.selectedUjianId === item.id;
+      const target = (state._targetRows || []).filter((row) => row.ujian_id === item.id).length;
 
       return `
       <article data-id="${item.id}"
@@ -97,7 +114,7 @@ function renderPaket() {
           <div class="min-w-0">
             <h3 class="truncate text-sm font-semibold text-slate-900">${esc(item.judul)}</h3>
             <p class="mt-1 text-xs text-slate-500">
-              ${item.durasi_menit} menit · ${jumlah} soal${item.acak_soal ? " · urutan acak" : ""}
+              ${item.durasi_menit} menit · ${jumlah} soal${item.acak_soal ? " · urutan acak" : ""} · ${target ? `${target} kelas` : "semua kelas"}
             </p>
           </div>
           <span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
@@ -221,21 +238,26 @@ function renderPicker() {
 //  Data
 // ------------------------------------------------------------
 async function loadAll() {
-  const [ujianRes, relasiRes, bankRes] = await Promise.all([
+  const [ujianRes, relasiRes, bankRes, kelasRes, targetRes] = await Promise.all([
     db
       .from("ujian")
       .select("id, judul, deskripsi, durasi_menit, aktif, acak_soal, created_at")
       .order("created_at", { ascending: false }),
     db.from("ujian_soal").select("ujian_id, soal_id, urutan"),
     db.from("bank_soal").select("id, pertanyaan, kategori, kunci_jawaban").order("kategori").order("id"),
+    db.from("kelas").select("id, nama").order("urutan"),
+    db.from("ujian_kelas").select("ujian_id, kelas_id"),
   ]);
 
-  const error = ujianRes.error || relasiRes.error || bankRes.error;
+  const error = ujianRes.error || relasiRes.error || bankRes.error || kelasRes.error || targetRes.error;
   if (error) throw error;
 
   state.ujian = ujianRes.data || [];
   state.ujianSoal = relasiRes.data || [];
   state.bank = bankRes.data || [];
+  state.kelas = kelasRes.data || [];
+  state._targetRows = targetRes.data || [];
+  state.targetKelas = new Set(state._targetRows.filter((row) => row.ujian_id === state.selectedUjianId).map((row) => row.kelas_id));
 
   if (state.selectedUjianId && !ujianById(state.selectedUjianId)) {
     state.selectedUjianId = null;
@@ -243,6 +265,7 @@ async function loadAll() {
   }
 
   renderKategori();
+  renderTargetKelas();
   renderPaket();
   renderPicker();
 }
@@ -250,6 +273,7 @@ async function loadAll() {
 function pilihPaket(id, { bukaSoal = true } = {}) {
   state.selectedUjianId = id;
   state.picked = new Set(soalidsUntuk(id));
+  state.targetKelas = new Set(state._targetRows?.filter((row) => row.ujian_id === id).map((row) => row.kelas_id) || []);
 
   if (bukaSoal) {
     $("search").value = "";
@@ -257,6 +281,7 @@ function pilihPaket(id, { bukaSoal = true } = {}) {
   }
 
   renderPaket();
+  renderTargetKelas();
   renderPicker();
 }
 
@@ -269,6 +294,8 @@ function resetForm() {
   $("durasi").value = 60;
   $("acak").checked = false;
   $("aktif").checked = false;
+  state.targetKelas.clear();
+  renderTargetKelas();
   $("form-title").textContent = "Buat paket ujian";
   $("form-sub").textContent = "Paket baru belum aktif sampai Anda buka.";
   $("edit-badge").classList.add("hidden");
@@ -288,6 +315,8 @@ function mulaiEdit(id) {
   $("durasi").value = item.durasi_menit;
   $("acak").checked = !!item.acak_soal;
   $("aktif").checked = !!item.aktif;
+  state.targetKelas = new Set(state._targetRows?.filter((row) => row.ujian_id === id).map((row) => row.kelas_id) || []);
+  renderTargetKelas();
 
   $("form-title").textContent = "Edit paket ujian";
   $("form-sub").textContent = "Perubahan berlaku untuk pengerjaan berikutnya.";
@@ -333,6 +362,14 @@ $("form-ujian").addEventListener("submit", async (event) => {
       $("btn-save").textContent = "Simpan perubahan";
       return;
     }
+    try {
+      await simpanTargetKelas(state.editingId);
+    } catch (err) {
+      showError("Paket tersimpan, tetapi target kelas gagal disimpan: " + err.message);
+      $("btn-save").disabled = false;
+      $("btn-save").textContent = "Simpan perubahan";
+      return;
+    }
     showOk("Paket diperbarui.");
   } else {
     const { data, error } = await db
@@ -348,6 +385,14 @@ $("form-ujian").addEventListener("submit", async (event) => {
       return;
     }
     baruId = data.id;
+    try {
+      await simpanTargetKelas(baruId);
+    } catch (err) {
+      showError("Paket dibuat, tetapi target kelas gagal disimpan: " + err.message);
+      $("btn-save").disabled = false;
+      $("btn-save").textContent = "Simpan paket";
+      return;
+    }
     showOk("Paket dibuat. Sekarang pilih soalnya.");
   }
 
@@ -364,6 +409,19 @@ $("form-ujian").addEventListener("submit", async (event) => {
     $("btn-save").disabled = false;
     $("btn-save").textContent = "Simpan paket";
   }
+});
+
+$("kelas-target-list").addEventListener("change", (event) => {
+  const checkbox = event.target.closest("input[data-kelas-id]");
+  if (!checkbox) return;
+  const id = Number(checkbox.dataset.kelasId);
+  if (checkbox.checked) state.targetKelas.add(id);
+  else state.targetKelas.delete(id);
+});
+
+$("btn-semua-kelas").addEventListener("click", () => {
+  state.targetKelas = new Set(state.kelas.map((kelas) => kelas.id));
+  renderTargetKelas();
 });
 
 $("btn-cancel").addEventListener("click", () => {

@@ -24,6 +24,7 @@ cbt/
     ├── 03_ujian.sql    Paket ujian, peserta, penilaian di server
     ├── 04_tipe-soal.sql Tipe soal + poin setiap opsi
     ├── 05_gambar-soal.sql Storage gambar soal
+    ├── 06-target-kelas.sql Target kelas per paket
     └── seed.sql        Contoh soal (opsional)
 ```
 
@@ -248,3 +249,7 @@ mendapat poin jika semua pilihan benar dipilih dan tidak ada pilihan salah.
 Untuk gambar soal, jalankan `supabase/05_gambar-soal.sql`. Setelah itu guru
 dapat mengunggah satu gambar JPG, PNG, atau WebP (maksimal 5 MB) pada setiap
 soal. Gambar akan tampil di bank soal dan halaman pengerjaan murid.
+
+Untuk membatasi paket ke kelas tertentu, jalankan `supabase/06-target-kelas.sql`.
+Di form paket ujian, pilih satu atau beberapa kelas. Paket tanpa target kelas
+berlaku untuk semua kelas.
