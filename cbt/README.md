@@ -22,6 +22,7 @@ cbt/
     ├── schema.sql      Tabel, trigger, RLS, grant
     ├── 02_kelas.sql    Migrasi master kelas (33 kelas)
     ├── 03_ujian.sql    Paket ujian, peserta, penilaian di server
+    ├── 04_tipe-soal.sql Tipe soal + poin setiap opsi
     └── seed.sql        Contoh soal (opsional)
 ```
 
@@ -231,6 +232,11 @@ Yang dijaga di sisi server (bukan hanya tampilan):
 - Waktu mulai dicatat di `peserta_ujian`, jadi menutup browser tidak
   menghapus waktu yang sudah berjalan.
 - Jawaban sementara juga dicadangkan di `localStorage` perangkat murid.
+
+Untuk jenis soal dan poin, jalankan juga `supabase/04_tipe-soal.sql`.
+Guru dapat memilih **Pilihan tunggal**, **Multiple answer**, atau
+**Benar/Salah**, lalu mengisi poin A, B, C, dan D. Multiple answer hanya
+mendapat poin jika semua pilihan benar dipilih dan tidak ada pilihan salah.
 
 ## Catatan
 

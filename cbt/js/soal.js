@@ -86,14 +86,14 @@ function renderKategoriOptions() {
 }
 
 function opsiRow(letter, text, kunci) {
-  const correct = letter === kunci;
+  const correct = String(kunci || "").split(",").includes(letter);
   const style = correct
     ? "bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200"
     : "bg-slate-50 text-slate-600";
 
   return `
     <div class="flex items-start gap-2 rounded-md px-2 py-1.5 text-xs leading-relaxed ${style}">
-      <span class="font-bold ${correct ? "text-emerald-700" : "text-slate-400"}">${letter}</span>
+       <span class="font-bold ${correct ? "text-emerald-700" : "text-slate-400"}">${letter}</span>
       <span class="min-w-0 break-words">${esc(text)}</span>
       ${correct ? '<span class="ml-auto shrink-0 text-[10px] font-semibold uppercase tracking-wide text-emerald-600">kunci</span>' : ""}
     </div>`;
@@ -150,7 +150,8 @@ function renderList() {
           ${opsiRow("A", item.opsi_a, item.kunci_jawaban)}
           ${opsiRow("B", item.opsi_b, item.kunci_jawaban)}
           ${opsiRow("C", item.opsi_c, item.kunci_jawaban)}
-          ${opsiRow("D", item.opsi_d, item.kunci_jawaban)}
+           ${opsiRow("D", item.opsi_d, item.kunci_jawaban)}
+           <p class="col-span-full text-[10px] text-slate-400">${esc(item.tipe_soal === "multiple" ? "Multiple answer" : item.tipe_soal === "benar_salah" ? "Benar / Salah" : "Pilihan tunggal")} · poin: A ${item.poin_a ?? 0}, B ${item.poin_b ?? 0}, C ${item.poin_c ?? 0}, D ${item.poin_d ?? 0}</p>
         </div>
 
         <div class="mt-3 flex items-center justify-end gap-1.5 border-t border-slate-100 pt-3">
@@ -174,7 +175,7 @@ function renderList() {
 async function loadSoal() {
   const { data, error } = await db
     .from("bank_soal")
-    .select("id, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, kunci_jawaban, kategori, created_at")
+    .select("id, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, kunci_jawaban, kategori, tipe_soal, poin_a, poin_b, poin_c, poin_d, created_at")
     .order("kategori", { ascending: true })
     .order("id", { ascending: false });
 
@@ -189,6 +190,10 @@ function resetForm() {
   state.editingId = null;
   $("form-soal").reset();
   $("kunci").value = "A";
+  $("tipe_soal").value = "tunggal";
+  ["poin_a", "poin_b", "poin_c", "poin_d"].forEach((id, i) => { $(id).value = i === 0 ? 1 : 0; });
+  $("kunci-multiple").querySelectorAll("input").forEach((input) => { input.checked = false; });
+  updateKeyFields();
   $("form-title").textContent = "Tambah soal";
   $("form-sub").textContent = "Soal baru masuk ke bank soal.";
   $("edit-badge").classList.add("hidden");
@@ -202,12 +207,19 @@ function startEdit(id) {
 
   state.editingId = id;
   $("kategori").value = item.kategori;
+  $("tipe_soal").value = item.tipe_soal || "tunggal";
   $("pertanyaan").value = item.pertanyaan;
   $("opsi_a").value = item.opsi_a;
   $("opsi_b").value = item.opsi_b;
   $("opsi_c").value = item.opsi_c;
   $("opsi_d").value = item.opsi_d;
   $("kunci").value = item.kunci_jawaban;
+  $("kunci-benar-salah").value = item.kunci_jawaban === "B" ? "B" : "A";
+  $("kunci-multiple").querySelectorAll("input").forEach((input) => {
+    input.checked = String(item.kunci_jawaban || "").split(",").includes(input.value);
+  });
+  ["a", "b", "c", "d"].forEach((letter) => { $("poin_" + letter).value = item["poin_" + letter] ?? 0; });
+  updateKeyFields();
 
   $("form-title").textContent = `Edit soal #${item.id}`;
   $("form-sub").textContent = "Perubahan akan menimpa soal ini.";
@@ -218,6 +230,24 @@ function startEdit(id) {
   $("form-soal").scrollIntoView({ behavior: "smooth", block: "start" });
   $("pertanyaan").focus({ preventScroll: true });
 }
+
+function updateKeyFields() {
+  const tipe = $("tipe_soal").value;
+  $("kunci").classList.toggle("hidden", tipe !== "tunggal");
+  $("kunci-multiple").classList.toggle("hidden", tipe !== "multiple");
+  $("kunci-benar-salah").classList.toggle("hidden", tipe !== "benar_salah");
+  $("kunci-hint").textContent = tipe === "multiple"
+    ? "Centang semua pilihan yang benar. Jawaban harus lengkap untuk mendapat poin."
+    : tipe === "benar_salah" ? "A = Benar, B = Salah." : "Pilih satu jawaban yang benar.";
+  if (tipe === "benar_salah") {
+    $("opsi_a").value = "Benar";
+    $("opsi_b").value = "Salah";
+    $("opsi_c").value = "—";
+    $("opsi_d").value = "—";
+  }
+}
+
+$("tipe_soal").addEventListener("change", updateKeyFields);
 
 // ------------------------------------------------------------
 //  Aksi form
@@ -232,14 +262,30 @@ $("form-soal").addEventListener("submit", async (event) => {
     opsi_b: $("opsi_b").value.trim(),
     opsi_c: $("opsi_c").value.trim(),
     opsi_d: $("opsi_d").value.trim(),
-    kunci_jawaban: $("kunci").value,
+    tipe_soal: $("tipe_soal").value,
+    kunci_jawaban: $("tipe_soal").value === "multiple"
+      ? [...$("kunci-multiple").querySelectorAll("input:checked")].map((input) => input.value).join(",")
+      : $("tipe_soal").value === "benar_salah" ? $("kunci-benar-salah").value : $("kunci").value,
+    poin_a: Number($("poin_a").value) || 0,
+    poin_b: Number($("poin_b").value) || 0,
+    poin_c: Number($("poin_c").value) || 0,
+    poin_d: Number($("poin_d").value) || 0,
   };
 
-  const kosong = Object.entries(payload).find(([, value]) => !value);
-  if (kosong) {
+  if (payload.tipe_soal === "benar_salah") {
+    payload.opsi_a = "Benar";
+    payload.opsi_b = "Salah";
+    payload.opsi_c = "—";
+    payload.opsi_d = "—";
+  }
+
+  const kosong = [payload.kategori, payload.pertanyaan, payload.opsi_a, payload.opsi_b, payload.opsi_c, payload.opsi_d].some((value) => !value);
+  const poinTidakValid = [payload.poin_a, payload.poin_b, payload.poin_c, payload.poin_d].some((value) => value < 0);
+  if (kosong || !payload.kunci_jawaban || poinTidakValid) {
     showError("Semua kolom wajib diisi, termasuk kategori dan kunci jawaban.");
     return;
   }
+
 
   setBusy(true);
   $("alert-error").classList.add("hidden");

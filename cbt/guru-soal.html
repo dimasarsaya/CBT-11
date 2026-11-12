@@ -92,6 +92,16 @@
               </div>
 
               <div>
+                <label for="tipe_soal" class="mb-1.5 block text-xs font-medium text-slate-600">Tipe soal</label>
+                <select id="tipe_soal" required
+                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15">
+                  <option value="tunggal">Pilihan tunggal</option>
+                  <option value="multiple">Multiple answer</option>
+                  <option value="benar_salah">Benar / Salah</option>
+                </select>
+              </div>
+
+              <div>
                 <label for="pertanyaan" class="mb-1.5 block text-xs font-medium text-slate-600">Pertanyaan</label>
                 <textarea id="pertanyaan" rows="3" required placeholder="Tulis pertanyaan di sini…"
                   class="w-full resize-y rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15"></textarea>
@@ -126,7 +136,7 @@
               </div>
 
               <div>
-                <label for="kunci" class="mb-1.5 block text-xs font-medium text-slate-600">Kunci jawaban</label>
+                <p class="mb-1.5 text-xs font-medium text-slate-600">Kunci jawaban</p>
                 <select id="kunci" required
                   class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15">
                   <option value="A">A</option>
@@ -134,6 +144,24 @@
                   <option value="C">C</option>
                   <option value="D">D</option>
                 </select>
+                <div id="kunci-multiple" class="hidden grid grid-cols-4 gap-2">
+                  <label class="flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-2 text-xs"><input type="checkbox" value="A" class="h-4 w-4" /> A</label>
+                  <label class="flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-2 text-xs"><input type="checkbox" value="B" class="h-4 w-4" /> B</label>
+                  <label class="flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-2 text-xs"><input type="checkbox" value="C" class="h-4 w-4" /> C</label>
+                  <label class="flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-2 text-xs"><input type="checkbox" value="D" class="h-4 w-4" /> D</label>
+                </div>
+                <select id="kunci-benar-salah" required class="hidden w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"><option value="A">A — Benar</option><option value="B">B — Salah</option></select>
+                <p id="kunci-hint" class="mt-1 text-[11px] text-slate-400">Pilih satu jawaban yang benar.</p>
+              </div>
+
+              <div>
+                <p class="mb-1.5 text-xs font-medium text-slate-600">Poin setiap pilihan</p>
+                <div class="grid grid-cols-4 gap-2">
+                  <label class="text-[11px] text-slate-500">A<input id="poin_a" type="number" min="0" step="0.01" value="1" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" /></label>
+                  <label class="text-[11px] text-slate-500">B<input id="poin_b" type="number" min="0" step="0.01" value="0" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" /></label>
+                  <label class="text-[11px] text-slate-500">C<input id="poin_c" type="number" min="0" step="0.01" value="0" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" /></label>
+                  <label class="text-[11px] text-slate-500">D<input id="poin_d" type="number" min="0" step="0.01" value="0" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" /></label>
+                </div>
               </div>
             </div>
 
