@@ -1,0 +1,19 @@
+# Secret Supabase / credential files
+tools/secret.txt
+tools/*secret*
+*.secret
+*.key
+
+# CSV hasil impor berisi password akun siswa
+tools/akun-siswa-*.csv
+
+# File uji lokal / data sementara
+tools/_*.csv
+.env
+.env.*
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.swp
