@@ -71,13 +71,13 @@ begin
   )
   select count(*)::integer,
     count(*) filter (where jawab = regexp_replace(upper(kunci_jawaban), '\s+', '', 'g'))::integer,
-    coalesce(sum(case when jawab = regexp_replace(upper(kunci_jawaban), '\s+', '', 'g') then
-      case when tipe_soal = 'multiple' then
-        (case when position('A' in kunci_jawaban) > 0 then poin_a else 0 end +
-         case when position('B' in kunci_jawaban) > 0 then poin_b else 0 end +
-         case when position('C' in kunci_jawaban) > 0 then poin_c else 0 end +
-         case when position('D' in kunci_jawaban) > 0 then poin_d else 0 end)
-      else case when jawab = 'A' then poin_a when jawab = 'B' then poin_b when jawab = 'C' then poin_c when jawab = 'D' then poin_d else 0 end end
+    coalesce(sum(case when tipe_soal = 'multiple' then
+        (case when position('A' in ',' || jawab || ',') > 0 and position('A' in kunci_jawaban) > 0 then poin_a else 0 end +
+         case when position('B' in ',' || jawab || ',') > 0 and position('B' in kunci_jawaban) > 0 then poin_b else 0 end +
+         case when position('C' in ',' || jawab || ',') > 0 and position('C' in kunci_jawaban) > 0 then poin_c else 0 end +
+         case when position('D' in ',' || jawab || ',') > 0 and position('D' in kunci_jawaban) > 0 then poin_d else 0 end)
+      when jawab = regexp_replace(upper(kunci_jawaban), '\s+', '', 'g') then
+        case when jawab = 'A' then poin_a when jawab = 'B' then poin_b when jawab = 'C' then poin_c when jawab = 'D' then poin_d else 0 end
       else 0 end), 0),
     coalesce(sum(case when tipe_soal = 'multiple' then
       (case when position('A' in kunci_jawaban) > 0 then poin_a else 0 end +

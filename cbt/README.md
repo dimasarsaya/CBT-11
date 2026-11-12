@@ -253,3 +253,7 @@ soal. Gambar akan tampil di bank soal dan halaman pengerjaan murid.
 Untuk membatasi paket ke kelas tertentu, jalankan `supabase/06-target-kelas.sql`.
 Di form paket ujian, pilih satu atau beberapa kelas. Paket tanpa target kelas
 berlaku untuk semua kelas.
+
+Multiple answer menggunakan **partial scoring**: setiap pilihan benar yang
+dipilih mendapat poinnya. Pilihan salah tidak mendapat poin, tetapi tidak
+menghapus poin dari pilihan benar.

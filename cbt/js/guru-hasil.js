@@ -32,8 +32,14 @@ function detailSoal(row) {
     const kunci = String(soal.kunci_jawaban || "").replace(/\s/g, "");
     const benar = murid.replace(/\s/g, "") === kunci;
     const opsiBenar = daftarJawaban(kunci);
-    const poin = benar ? opsiBenar.reduce((sum, letter) => sum + Number(soal[`poin_${letter.toLowerCase()}`] || 0), 0) : 0;
-    return `<div class="rounded-lg border ${benar ? "border-emerald-200 bg-emerald-50/50" : "border-rose-200 bg-rose-50/50"} p-3"><div class="flex items-start justify-between gap-3"><p class="text-xs font-semibold text-slate-800">${index + 1}. ${esc(soal.pertanyaan)}</p><span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${benar ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}">${benar ? "Benar" : "Salah"}</span></div><p class="mt-2 text-xs text-slate-600"><strong>Jawaban murid:</strong> ${esc(teksJawaban(soal, murid))}</p><p class="mt-1 text-xs text-slate-600"><strong>Kunci:</strong> ${esc(teksJawaban(soal, kunci))}</p><p class="mt-1 text-[11px] font-semibold ${benar ? "text-emerald-700" : "text-slate-500"}">Poin: ${poin}</p></div>`;
+    const pilihanMurid = daftarJawaban(murid);
+    const poin = soal.tipe_soal === "multiple"
+      ? pilihanMurid.filter((letter) => opsiBenar.includes(letter)).reduce((sum, letter) => sum + Number(soal[`poin_${letter.toLowerCase()}`] || 0), 0)
+      : (benar ? opsiBenar.reduce((sum, letter) => sum + Number(soal[`poin_${letter.toLowerCase()}`] || 0), 0) : 0);
+    const sebagian = soal.tipe_soal === "multiple" && !benar && poin > 0;
+    const status = benar ? "Benar" : sebagian ? "Sebagian benar" : "Salah";
+    const warna = benar ? "emerald" : sebagian ? "amber" : "rose";
+    return `<div class="rounded-lg border border-${warna}-200 bg-${warna}-50/50 p-3"><div class="flex items-start justify-between gap-3"><p class="text-xs font-semibold text-slate-800">${index + 1}. ${esc(soal.pertanyaan)}</p><span class="shrink-0 rounded-full bg-${warna}-100 px-2 py-0.5 text-[10px] font-bold text-${warna}-700">${status}</span></div><p class="mt-2 text-xs text-slate-600"><strong>Jawaban murid:</strong> ${esc(teksJawaban(soal, murid))}</p><p class="mt-1 text-xs text-slate-600"><strong>Kunci:</strong> ${esc(teksJawaban(soal, kunci))}</p><p class="mt-1 text-[11px] font-semibold text-${warna}-700">Poin: ${poin}</p></div>`;
   }).join("")}</div>`;
 }
 
