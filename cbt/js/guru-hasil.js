@@ -1,7 +1,7 @@
 // Rekap hasil ujian untuk guru.
 const db = window.CBT.db;
 const $ = (id) => document.getElementById(id);
-const state = { user: null, rows: [], filtered: [] };
+const state = { user: null, rows: [], filtered: [], relasiSoal: [] };
 
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
@@ -9,6 +9,33 @@ const tanggal = (value) => value ? new Date(value).toLocaleString("id-ID", { dat
 const namaKelas = (row) => row.profiles?.kelas?.nama || "—";
 const namaMurid = (row) => row.profiles?.nama_lengkap || row.profiles?.nomor_induk || "—";
 const namaUjian = (row) => row.ujian?.judul || row.kategori || "Ujian lama";
+
+function daftarJawaban(value) {
+  return String(value || "").split(",").filter(Boolean);
+}
+
+function teksJawaban(soal, value) {
+  const labels = { A: soal.opsi_a, B: soal.opsi_b, C: soal.opsi_c, D: soal.opsi_d };
+  const letters = daftarJawaban(value);
+  if (!letters.length) return "Tidak dijawab";
+  return letters.map((letter) => `${letter} — ${labels[letter] || ""}`).join("; ");
+}
+
+function detailSoal(row) {
+  const rows = state.relasiSoal.filter((item) => item.ujian_id === row.ujian_id).sort((a, b) => a.urutan - b.urutan);
+  if (!rows.length || !row.jawaban) return '<p class="text-xs text-slate-500">Detail soal tidak tersedia untuk hasil lama ini.</p>';
+  const jawaban = row.jawaban || {};
+  return `<div class="space-y-3">${rows.map((item, index) => {
+    const soal = item.bank_soal;
+    if (!soal) return "";
+    const murid = String(jawaban[String(soal.id)] || "");
+    const kunci = String(soal.kunci_jawaban || "").replace(/\s/g, "");
+    const benar = murid.replace(/\s/g, "") === kunci;
+    const opsiBenar = daftarJawaban(kunci);
+    const poin = benar ? opsiBenar.reduce((sum, letter) => sum + Number(soal[`poin_${letter.toLowerCase()}`] || 0), 0) : 0;
+    return `<div class="rounded-lg border ${benar ? "border-emerald-200 bg-emerald-50/50" : "border-rose-200 bg-rose-50/50"} p-3"><div class="flex items-start justify-between gap-3"><p class="text-xs font-semibold text-slate-800">${index + 1}. ${esc(soal.pertanyaan)}</p><span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${benar ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}">${benar ? "Benar" : "Salah"}</span></div><p class="mt-2 text-xs text-slate-600"><strong>Jawaban murid:</strong> ${esc(teksJawaban(soal, murid))}</p><p class="mt-1 text-xs text-slate-600"><strong>Kunci:</strong> ${esc(teksJawaban(soal, kunci))}</p><p class="mt-1 text-[11px] font-semibold ${benar ? "text-emerald-700" : "text-slate-500"}">Poin: ${poin}</p></div>`;
+  }).join("")}</div>`;
+}
 
 function error(message) { $("alert-error").textContent = message; $("alert-error").classList.remove("hidden"); }
 
@@ -37,16 +64,29 @@ function render() {
   $("count").textContent = `${state.filtered.length} hasil`;
   $("average").textContent = `Rata-rata: ${scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : "—"}`;
   $("empty").classList.toggle("hidden", state.filtered.length > 0);
-  $("hasil-list").innerHTML = state.filtered.map((row) => `<tr class="hover:bg-slate-50"><td class="px-4 py-3"><p class="font-semibold text-slate-800">${esc(namaMurid(row))}</p><p class="text-xs text-slate-500">${esc(row.profiles?.nomor_induk || "—")}</p></td><td class="px-4 py-3 text-slate-600">${esc(namaKelas(row))}</td><td class="px-4 py-3 text-slate-700">${esc(namaUjian(row))}</td><td class="px-4 py-3 text-slate-600">${row.jumlah_benar ?? "—"} / ${row.jumlah_soal ?? "—"}</td><td class="px-4 py-3"><span class="font-bold ${Number(row.total_skor) >= 75 ? "text-emerald-600" : "text-rose-600"}">${row.total_skor}</span></td><td class="px-4 py-3 text-xs text-slate-500">${tanggal(row.waktu_submit)}</td><td class="px-4 py-3">${row.lewat_waktu ? '<span class="rounded-full bg-amber-100 px-2 py-1 text-[11px] font-semibold text-amber-700">Lewat waktu</span>' : '<span class="rounded-full bg-emerald-100 px-2 py-1 text-[11px] font-semibold text-emerald-700">Tepat waktu</span>'}</td></tr>`).join("");
+  $("hasil-list").innerHTML = state.filtered.map((row) => `<tr class="hover:bg-slate-50"><td class="px-4 py-3"><p class="font-semibold text-slate-800">${esc(namaMurid(row))}</p><p class="text-xs text-slate-500">${esc(row.profiles?.nomor_induk || "—")}</p></td><td class="px-4 py-3 text-slate-600">${esc(namaKelas(row))}</td><td class="px-4 py-3 text-slate-700">${esc(namaUjian(row))}</td><td class="px-4 py-3 text-slate-600">${row.jumlah_benar ?? "—"} / ${row.jumlah_soal ?? "—"}</td><td class="px-4 py-3"><span class="font-bold ${Number(row.total_skor) >= 75 ? "text-emerald-600" : "text-rose-600"}">${row.total_skor}</span></td><td class="px-4 py-3 text-xs text-slate-500">${tanggal(row.waktu_submit)}</td><td class="px-4 py-3">${row.lewat_waktu ? '<span class="rounded-full bg-amber-100 px-2 py-1 text-[11px] font-semibold text-amber-700">Lewat waktu</span>' : '<span class="rounded-full bg-emerald-100 px-2 py-1 text-[11px] font-semibold text-emerald-700">Tepat waktu</span>'}</td><td class="px-4 py-3"><button type="button" data-detail="${row.id}" class="rounded-md border border-indigo-200 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50">Lihat</button></td></tr><tr id="detail-${row.id}" class="hidden bg-slate-50"><td colspan="8" class="px-4 py-4"><div class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Detail jawaban</div>${detailSoal(row)}</td></tr>`).join("");
 }
 
 async function load() {
-  const { data, error: err } = await db.from("hasil_ujian").select("id, ujian_id, id_murid, kategori, total_skor, jumlah_benar, jumlah_soal, waktu_submit, lewat_waktu, profiles: id_murid ( nama_lengkap, nomor_induk, kelas:kelas_id ( nama ) ), ujian: ujian_id ( judul )").order("waktu_submit", { ascending: false });
-  if (err) throw err;
-  state.rows = data || [];
+  const [hasil, relasi] = await Promise.all([
+    db.from("hasil_ujian").select("id, ujian_id, id_murid, kategori, total_skor, jumlah_benar, jumlah_soal, waktu_submit, lewat_waktu, jawaban, profiles: id_murid ( nama_lengkap, nomor_induk, kelas:kelas_id ( nama ) ), ujian: ujian_id ( judul )").order("waktu_submit", { ascending: false }),
+    db.from("ujian_soal").select("ujian_id, soal_id, urutan, bank_soal:soal_id ( id, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, kunci_jawaban, tipe_soal, poin_a, poin_b, poin_c, poin_d )"),
+  ]);
+  if (hasil.error) throw hasil.error;
+  if (relasi.error) throw relasi.error;
+  state.rows = hasil.data || [];
+  state.relasiSoal = relasi.data || [];
   renderFilters();
   render();
 }
+
+$("hasil-list").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-detail]");
+  if (!button) return;
+  const row = $("detail-" + button.dataset.detail);
+  row.classList.toggle("hidden");
+  button.textContent = row.classList.contains("hidden") ? "Lihat" : "Tutup";
+});
 
 function exportCsv() {
   const header = ["Nama", "NIS", "Kelas", "Paket", "Benar", "Jumlah Soal", "Nilai", "Waktu Submit", "Status"];
