@@ -179,6 +179,8 @@ function renderSoal() {
   $("exam-judul").textContent = sesi.ujian.judul;
   $("exam-nomor").textContent = `Soal ${sesi.index + 1} dari ${sesi.soal.length}`;
   $("exam-kategori").textContent = soal.kategori || "—";
+  $("exam-gambar").src = soal.gambar_url || "";
+  $("exam-gambar").classList.toggle("hidden", !soal.gambar_url);
   $("exam-pertanyaan").textContent = soal.pertanyaan;
 
   const dipilih = opsiTerpilih(soal.id);

@@ -10,6 +10,10 @@ const state = {
   soal: [],
   editingId: null,
   user: null,
+  gambarUrl: null,
+  gambarPath: null,
+  gambarBaru: null,
+  hapusGambar: false,
 };
 
 const LABEL = { A: "opsi_a", B: "opsi_b", C: "opsi_c", D: "opsi_d" };
@@ -145,6 +149,7 @@ function renderList() {
         </div>
 
         <p class="mt-2.5 text-sm font-medium leading-relaxed text-slate-900">${esc(item.pertanyaan)}</p>
+        ${item.gambar_url ? `<img src="${esc(item.gambar_url)}" alt="Gambar soal" class="mt-3 max-h-56 rounded-lg border border-slate-200 object-contain" />` : ""}
 
         <div class="mt-3 grid gap-1.5 sm:grid-cols-2">
           ${opsiRow("A", item.opsi_a, item.kunci_jawaban)}
@@ -175,7 +180,7 @@ function renderList() {
 async function loadSoal() {
   const { data, error } = await db
     .from("bank_soal")
-    .select("id, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, kunci_jawaban, kategori, tipe_soal, poin_a, poin_b, poin_c, poin_d, created_at")
+    .select("id, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, kunci_jawaban, kategori, tipe_soal, poin_a, poin_b, poin_c, poin_d, gambar_url, gambar_path, created_at")
     .order("kategori", { ascending: true })
     .order("id", { ascending: false });
 
@@ -193,6 +198,12 @@ function resetForm() {
   $("tipe_soal").value = "tunggal";
   ["poin_a", "poin_b", "poin_c", "poin_d"].forEach((id, i) => { $(id).value = i === 0 ? 1 : 0; });
   $("kunci-multiple").querySelectorAll("input").forEach((input) => { input.checked = false; });
+  state.gambarUrl = null;
+  state.gambarPath = null;
+  state.gambarBaru = null;
+  state.hapusGambar = false;
+  $("gambar").value = "";
+  renderGambarPreview();
   updateKeyFields();
   $("form-title").textContent = "Tambah soal";
   $("form-sub").textContent = "Soal baru masuk ke bank soal.";
@@ -214,6 +225,12 @@ function startEdit(id) {
   $("opsi_c").value = item.opsi_c;
   $("opsi_d").value = item.opsi_d;
   $("kunci").value = item.kunci_jawaban;
+  state.gambarUrl = item.gambar_url || null;
+  state.gambarPath = item.gambar_path || null;
+  state.gambarBaru = null;
+  state.hapusGambar = false;
+  $("gambar").value = "";
+  renderGambarPreview();
   $("kunci-benar-salah").value = item.kunci_jawaban === "B" ? "B" : "A";
   $("kunci-multiple").querySelectorAll("input").forEach((input) => {
     input.checked = String(item.kunci_jawaban || "").split(",").includes(input.value);
@@ -246,6 +263,50 @@ function updateKeyFields() {
     $("opsi_d").value = "—";
   }
 }
+
+async function uploadGambar(file) {
+  const ext = file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  const path = `${state.user.id}/${Date.now()}-${crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2)}.${ext}`;
+  const { error } = await db.storage.from("soal-images").upload(path, file, {
+    cacheControl: "3600",
+    contentType: file.type,
+    upsert: false,
+  });
+  if (error) throw error;
+  const { data } = db.storage.from("soal-images").getPublicUrl(path);
+  return { path, url: data.publicUrl };
+}
+
+function renderGambarPreview() {
+  const url = state.gambarBaru ? URL.createObjectURL(state.gambarBaru) : (state.hapusGambar ? null : state.gambarUrl);
+  $("gambar-preview-wrap").classList.toggle("hidden", !url);
+  if (url) $("gambar-preview").src = url;
+}
+
+$("gambar").addEventListener("change", () => {
+  const file = $("gambar").files[0];
+  if (!file) return;
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+    showError("Gunakan gambar JPG, PNG, atau WebP.");
+    $("gambar").value = "";
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    showError("Ukuran gambar maksimal 5 MB.");
+    $("gambar").value = "";
+    return;
+  }
+  state.gambarBaru = file;
+  state.hapusGambar = false;
+  renderGambarPreview();
+});
+
+$("btn-hapus-gambar").addEventListener("click", () => {
+  state.gambarBaru = null;
+  state.hapusGambar = true;
+  $("gambar").value = "";
+  renderGambarPreview();
+});
 
 $("tipe_soal").addEventListener("change", updateKeyFields);
 
@@ -290,6 +351,24 @@ $("form-soal").addEventListener("submit", async (event) => {
   setBusy(true);
   $("alert-error").classList.add("hidden");
 
+  try {
+    if (state.gambarBaru) {
+      const uploaded = await uploadGambar(state.gambarBaru);
+      payload.gambar_path = uploaded.path;
+      payload.gambar_url = uploaded.url;
+    } else if (state.hapusGambar) {
+      payload.gambar_path = null;
+      payload.gambar_url = null;
+    } else {
+      payload.gambar_path = state.gambarPath;
+      payload.gambar_url = state.gambarUrl;
+    }
+  } catch (error) {
+    setBusy(false);
+    showError("Gambar gagal diunggah: " + friendly(error.message));
+    return;
+  }
+
   const query = state.editingId
     ? db.from("bank_soal").update(payload).eq("id", state.editingId)
     : db.from("bank_soal").insert({ ...payload, created_by: state.user.id });
@@ -301,6 +380,10 @@ $("form-soal").addEventListener("submit", async (event) => {
   if (error) {
     showError(friendly(error.message));
     return;
+  }
+
+  if (state.gambarPath && (state.gambarBaru || state.hapusGambar) && state.gambarPath !== payload.gambar_path) {
+    await db.storage.from("soal-images").remove([state.gambarPath]);
   }
 
   showOk(state.editingId ? "Soal berhasil diperbarui." : "Soal berhasil ditambahkan.");

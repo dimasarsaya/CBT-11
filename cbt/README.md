@@ -23,6 +23,7 @@ cbt/
     ├── 02_kelas.sql    Migrasi master kelas (33 kelas)
     ├── 03_ujian.sql    Paket ujian, peserta, penilaian di server
     ├── 04_tipe-soal.sql Tipe soal + poin setiap opsi
+    ├── 05_gambar-soal.sql Storage gambar soal
     └── seed.sql        Contoh soal (opsional)
 ```
 
@@ -244,3 +245,6 @@ mendapat poin jika semua pilihan benar dipilih dan tidak ada pilihan salah.
   `kunci_jawaban` tidak lagi dikirim ke browser murid. Sisa pekerjaan:
   rekap hasil untuk guru (halaman **Hasil Ujian** masih berlabel *Segera*).
 - Tailwind via Play CDN cocok untuk prototipe; untuk produksi sebaiknya di-build.
+Untuk gambar soal, jalankan `supabase/05_gambar-soal.sql`. Setelah itu guru
+dapat mengunggah satu gambar JPG, PNG, atau WebP (maksimal 5 MB) pada setiap
+soal. Gambar akan tampil di bank soal dan halaman pengerjaan murid.
