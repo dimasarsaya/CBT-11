@@ -17,6 +17,12 @@ alter table public.bank_soal
 alter table public.bank_soal
   add column if not exists poin_d numeric(10,2) not null default 0;
 
+-- Hapus constraint lama agar file aman dijalankan ulang.
+alter table public.bank_soal
+  drop constraint if exists bank_soal_tipe_soal_check;
+alter table public.bank_soal
+  drop constraint if exists bank_soal_poin_nonnegatif_check;
+
 alter table public.bank_soal
   add constraint bank_soal_tipe_soal_check
   check (tipe_soal in ('tunggal', 'multiple', 'benar_salah'));
