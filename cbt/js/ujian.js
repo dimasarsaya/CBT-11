@@ -171,6 +171,10 @@ function opsiTerpilih(soalId) {
   return state.sesi.jawaban[String(soalId)] || null;
 }
 
+function jawabanMultiple(value) {
+  return String(value || "").split(",").filter(Boolean);
+}
+
 function renderSoal() {
   const sesi = state.sesi;
   const soal = soalAktif();
@@ -184,9 +188,11 @@ function renderSoal() {
   $("exam-pertanyaan").textContent = soal.pertanyaan;
 
   const dipilih = opsiTerpilih(soal.id);
+  const multiple = soal.tipe_soal === "multiple";
+  const pilihanAktif = multiple ? jawabanMultiple(dipilih) : [dipilih];
 
   $("exam-opsi").innerHTML = HURUF.map((huruf) => {
-    const aktif = dipilih === huruf;
+    const aktif = pilihanAktif.includes(huruf);
     return `
       <button type="button" data-jawab="${huruf}"
         class="flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left transition ${
@@ -196,7 +202,7 @@ function renderSoal() {
         }">
         <span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs font-bold ${
           aktif ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600"
-        }">${huruf}</span>
+        }">${multiple && aktif ? "✓" : huruf}</span>
         <span class="min-w-0 break-words text-sm leading-relaxed ${aktif ? "text-indigo-900" : "text-slate-700"}">
           ${esc(soal[OPSI_KEY[huruf]])}
         </span>
@@ -334,7 +340,18 @@ $("exam-opsi").addEventListener("click", (event) => {
   if (!tombol || !state.sesi) return;
 
   const soal = soalAktif();
-  state.sesi.jawaban[String(soal.id)] = tombol.dataset.jawab;
+  if (soal.tipe_soal === "multiple") {
+    const pilihan = jawabanMultiple(state.sesi.jawaban[String(soal.id)]);
+    const huruf = tombol.dataset.jawab;
+    const index = pilihan.indexOf(huruf);
+    if (index >= 0) pilihan.splice(index, 1);
+    else pilihan.push(huruf);
+    pilihan.sort();
+    if (pilihan.length) state.sesi.jawaban[String(soal.id)] = pilihan.join(",");
+    else delete state.sesi.jawaban[String(soal.id)];
+  } else {
+    state.sesi.jawaban[String(soal.id)] = tombol.dataset.jawab;
+  }
   simpanCadangan();
   renderSoal();
 });
