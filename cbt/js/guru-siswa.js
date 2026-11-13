@@ -1,6 +1,6 @@
 const db = window.CBT.db;
 const $ = (id) => document.getElementById(id);
-const state = { rows: [], hasil: [], page: 0, siswa: [], kelas: [] };
+const state = { rows: [], hasil: [], page: 0, siswa: [], siswaPage: 0, kelas: [] };
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function alertBox(message, ok = false) {
@@ -51,8 +51,15 @@ async function callManage(body) {
 function renderSiswa() {
   const search = $("siswa-search").value.trim().toLowerCase();
   const rows = state.siswa.filter((row) => `${row.nomor_induk || ""} ${row.nama_lengkap || ""}`.toLowerCase().includes(search));
-  $("siswa-count").textContent = `${rows.length} dari ${state.siswa.length} siswa`;
-  $("siswa-list").innerHTML = rows.map((row) => `<tr><td class="px-3 py-2 font-mono text-xs">${esc(row.nomor_induk)}</td><td class="px-3 py-2">${esc(row.nama_lengkap)}</td><td class="px-3 py-2">${esc(row.kelas?.nama || "—")}</td><td class="px-3 py-2"><button data-action="edit" data-id="${row.id}" class="mr-1 rounded border border-indigo-200 px-2 py-1 text-[11px] font-semibold text-indigo-700">Edit</button><button data-action="reset" data-id="${row.id}" class="mr-1 rounded border border-amber-200 px-2 py-1 text-[11px] font-semibold text-amber-700">Reset password</button><button data-action="delete" data-id="${row.id}" class="rounded border border-rose-200 px-2 py-1 text-[11px] font-semibold text-rose-700">Hapus</button></td></tr>`).join("");
+  const perPage = 100;
+  const totalPage = Math.max(1, Math.ceil(rows.length / perPage));
+  state.siswaPage = Math.min(state.siswaPage, totalPage - 1);
+  const start = state.siswaPage * perPage;
+  $("siswa-count").textContent = `${rows.length} dari ${state.siswa.length} siswa · menampilkan ${rows.length ? start + 1 : 0}–${Math.min(start + perPage, rows.length)}`;
+  $("siswa-list").innerHTML = rows.slice(start, start + perPage).map((row) => `<tr><td class="px-3 py-2 font-mono text-xs">${esc(row.nomor_induk)}</td><td class="px-3 py-2">${esc(row.nama_lengkap)}</td><td class="px-3 py-2">${esc(row.kelas?.nama || "—")}</td><td class="px-3 py-2"><button data-action="edit" data-id="${row.id}" class="mr-1 rounded border border-indigo-200 px-2 py-1 text-[11px] font-semibold text-indigo-700">Edit</button><button data-action="reset" data-id="${row.id}" class="mr-1 rounded border border-amber-200 px-2 py-1 text-[11px] font-semibold text-amber-700">Reset password</button><button data-action="delete" data-id="${row.id}" class="rounded border border-rose-200 px-2 py-1 text-[11px] font-semibold text-rose-700">Hapus</button></td></tr>`).join("");
+  $("siswa-page").textContent = `Halaman ${rows.length ? state.siswaPage + 1 : 0} dari ${rows.length ? totalPage : 0}`;
+  $("btn-prev-siswa").disabled = state.siswaPage === 0;
+  $("btn-next-siswa").disabled = state.siswaPage >= totalPage - 1 || !rows.length;
 }
 
 async function loadSiswa() {
@@ -94,7 +101,9 @@ $("btn-import").addEventListener("click", async () => {
 $("btn-download").addEventListener("click", () => { const blob = new Blob(["\ufeff" + csv(state.hasil)], { type: "text/csv;charset=utf-8" }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `akun-siswa-${new Date().toISOString().slice(0, 10)}.csv`; link.click(); URL.revokeObjectURL(link.href); });
 
 $("btn-load-siswa").addEventListener("click", async () => { try { await loadSiswa(); alertBox("Daftar siswa berhasil dimuat.", true); } catch (error) { alertBox(error.message); } });
-$("siswa-search").addEventListener("input", renderSiswa);
+$("siswa-search").addEventListener("input", () => { state.siswaPage = 0; renderSiswa(); });
+$("btn-prev-siswa").addEventListener("click", () => { if (state.siswaPage > 0) { state.siswaPage -= 1; renderSiswa(); } });
+$("btn-next-siswa").addEventListener("click", () => { const total = Math.ceil(state.siswa.filter((row) => `${row.nomor_induk || ""} ${row.nama_lengkap || ""}`.toLowerCase().includes($("siswa-search").value.trim().toLowerCase())).length / 100); if (state.siswaPage + 1 < total) { state.siswaPage += 1; renderSiswa(); } });
 $("siswa-list").addEventListener("click", async (event) => {
   const button = event.target.closest("button[data-action]"); if (!button) return;
   const row = state.siswa.find((item) => item.id === button.dataset.id); if (!row) return;
