@@ -1,6 +1,6 @@
 const db = window.CBT.db;
 const $ = (id) => document.getElementById(id);
-const state = { rows: [], hasil: [] };
+const state = { rows: [], hasil: [], page: 0 };
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function alertBox(message, ok = false) {
@@ -23,8 +23,15 @@ function readFile(file) {
 }
 
 function renderPreview() {
-  $("preview-count").textContent = `${state.rows.length} baris terbaca`;
-  $("preview").innerHTML = state.rows.slice(0, 100).map((row) => `<tr><td class="px-3 py-2">${esc(row.NIS ?? row.nis)}</td><td class="px-3 py-2">${esc(row.Nama ?? row.nama)}</td><td class="px-3 py-2">${esc(row.Kelas ?? row.kelas)}</td><td class="px-3 py-2 text-xs text-slate-500">Siap diperiksa server</td></tr>`).join("");
+  const perPage = 100;
+  const totalPage = Math.max(1, Math.ceil(state.rows.length / perPage));
+  state.page = Math.min(state.page, totalPage - 1);
+  const start = state.page * perPage;
+  $("preview-count").textContent = `${state.rows.length} baris terbaca · menampilkan ${state.rows.length ? start + 1 : 0}–${Math.min(start + perPage, state.rows.length)}`;
+  $("preview").innerHTML = state.rows.slice(start, start + perPage).map((row) => `<tr><td class="px-3 py-2">${esc(row.NIS ?? row.nis)}</td><td class="px-3 py-2">${esc(row.Nama ?? row.nama)}</td><td class="px-3 py-2">${esc(row.Kelas ?? row.kelas)}</td><td class="px-3 py-2 text-xs text-slate-500">Siap diperiksa server</td></tr>`).join("");
+  $("preview-page").textContent = `Halaman ${state.rows.length ? state.page + 1 : 0} dari ${state.rows.length ? totalPage : 0}`;
+  $("btn-prev-preview").disabled = state.page === 0;
+  $("btn-next-preview").disabled = state.page >= totalPage - 1 || !state.rows.length;
   $("btn-import").disabled = !state.rows.length;
 }
 
@@ -36,9 +43,12 @@ function csv(rows) {
 $("file").addEventListener("change", async () => {
   const file = $("file").files[0]; if (!file) return;
   $("file-name").textContent = file.name;
-  try { state.rows = await readFile(file); renderPreview(); alertBox("File berhasil dibaca. Periksa pratinjau, lalu klik Buat akun siswa.", true); }
+  try { state.rows = await readFile(file); state.page = 0; renderPreview(); alertBox("File berhasil dibaca. Periksa pratinjau, lalu klik Buat akun siswa.", true); }
   catch (error) { state.rows = []; renderPreview(); alertBox(error.message); }
 });
+
+$("btn-prev-preview").addEventListener("click", () => { if (state.page > 0) { state.page -= 1; renderPreview(); } });
+$("btn-next-preview").addEventListener("click", () => { if ((state.page + 1) * 100 < state.rows.length) { state.page += 1; renderPreview(); } });
 
 $("btn-template").addEventListener("click", () => {
   const blob = new Blob(["NIS,Nama,Kelas\n9900001,Dimas Pratama,7.1\n9900002,Siti Nurhaliza,7.1\n"], { type: "text/csv;charset=utf-8" });
