@@ -61,6 +61,8 @@ const CONFIG_MISSING = CONFIG_ERROR !== null;
 
 // Satu client dipakai bersama oleh auth.js dan app.js
 window.CBT = {
+  supabaseUrl: SUPABASE_URL,
+  supabaseKey: SUPABASE_KEY,
   configMissing: CONFIG_MISSING,
   configError: CONFIG_ERROR,
   domainSiswa: DOMAIN_SISWA,

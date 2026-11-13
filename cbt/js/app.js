@@ -114,6 +114,12 @@ const MENU = {
       href: "guru-ujian.html",
     },
     {
+      icon: "👥",
+      title: "Import Siswa",
+      desc: "Unggah Excel untuk membuat akun siswa massal.",
+      href: "guru-siswa.html",
+    },
+    {
       icon: "📊",
       title: "Hasil Ujian",
       desc: "Lihat nilai seluruh murid beserta waktunya.",
