@@ -120,25 +120,25 @@
               <div class="space-y-2">
                 <p class="text-xs font-medium text-slate-600">Pilihan jawaban</p>
 
-                <div class="flex items-start gap-2">
+                <div id="opsi-row-a" class="flex items-start gap-2">
                   <span class="mt-1.5 grid h-7 w-7 shrink-0 place-items-center rounded-md bg-slate-100 text-xs font-bold text-slate-600">A</span>
                   <input id="opsi_a" required placeholder="Pilihan A"
                     class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15" />
                 </div>
 
-                <div class="flex items-start gap-2">
+                <div id="opsi-row-b" class="flex items-start gap-2">
                   <span class="mt-1.5 grid h-7 w-7 shrink-0 place-items-center rounded-md bg-slate-100 text-xs font-bold text-slate-600">B</span>
                   <input id="opsi_b" required placeholder="Pilihan B"
                     class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15" />
                 </div>
 
-                <div class="flex items-start gap-2">
+                <div id="opsi-row-c" class="flex items-start gap-2">
                   <span class="mt-1.5 grid h-7 w-7 shrink-0 place-items-center rounded-md bg-slate-100 text-xs font-bold text-slate-600">C</span>
                   <input id="opsi_c" required placeholder="Pilihan C"
                     class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15" />
                 </div>
 
-                <div class="flex items-start gap-2">
+                <div id="opsi-row-d" class="flex items-start gap-2">
                   <span class="mt-1.5 grid h-7 w-7 shrink-0 place-items-center rounded-md bg-slate-100 text-xs font-bold text-slate-600">D</span>
                   <input id="opsi_d" required placeholder="Pilihan D"
                     class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15" />
@@ -169,8 +169,8 @@
                 <div class="grid grid-cols-4 gap-2">
                   <label class="text-[11px] text-slate-500">A<input id="poin_a" type="number" min="0" step="0.01" value="1" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" /></label>
                   <label class="text-[11px] text-slate-500">B<input id="poin_b" type="number" min="0" step="0.01" value="0" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" /></label>
-                  <label class="text-[11px] text-slate-500">C<input id="poin_c" type="number" min="0" step="0.01" value="0" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" /></label>
-                  <label class="text-[11px] text-slate-500">D<input id="poin_d" type="number" min="0" step="0.01" value="0" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" /></label>
+                  <label id="poin-row-c" class="text-[11px] text-slate-500">C<input id="poin_c" type="number" min="0" step="0.01" value="0" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" /></label>
+                  <label id="poin-row-d" class="text-[11px] text-slate-500">D<input id="poin_d" type="number" min="0" step="0.01" value="0" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-2 text-sm" /></label>
                 </div>
               </div>
             </div>

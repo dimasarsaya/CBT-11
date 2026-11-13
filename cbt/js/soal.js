@@ -152,10 +152,10 @@ function renderList() {
         ${item.gambar_url ? `<img src="${esc(item.gambar_url)}" alt="Gambar soal" class="mt-3 max-h-56 rounded-lg border border-slate-200 object-contain" />` : ""}
 
         <div class="mt-3 grid gap-1.5 sm:grid-cols-2">
-          ${opsiRow("A", item.opsi_a, item.kunci_jawaban)}
-          ${opsiRow("B", item.opsi_b, item.kunci_jawaban)}
-          ${opsiRow("C", item.opsi_c, item.kunci_jawaban)}
-           ${opsiRow("D", item.opsi_d, item.kunci_jawaban)}
+           ${opsiRow("A", item.opsi_a, item.kunci_jawaban)}
+           ${opsiRow("B", item.opsi_b, item.kunci_jawaban)}
+           ${item.tipe_soal === "benar_salah" ? "" : opsiRow("C", item.opsi_c, item.kunci_jawaban)}
+           ${item.tipe_soal === "benar_salah" ? "" : opsiRow("D", item.opsi_d, item.kunci_jawaban)}
            <p class="col-span-full text-[10px] text-slate-400">${esc(item.tipe_soal === "multiple" ? "Multiple answer" : item.tipe_soal === "benar_salah" ? "Benar / Salah" : "Pilihan tunggal")} · poin: A ${item.poin_a ?? 0}, B ${item.poin_b ?? 0}, C ${item.poin_c ?? 0}, D ${item.poin_d ?? 0}</p>
         </div>
 
@@ -253,6 +253,10 @@ function updateKeyFields() {
   $("kunci").classList.toggle("hidden", tipe !== "tunggal");
   $("kunci-multiple").classList.toggle("hidden", tipe !== "multiple");
   $("kunci-benar-salah").classList.toggle("hidden", tipe !== "benar_salah");
+  ["c", "d"].forEach((letter) => {
+    $("opsi-row-" + letter).classList.toggle("hidden", tipe === "benar_salah");
+    $("poin-row-" + letter).classList.toggle("hidden", tipe === "benar_salah");
+  });
   $("kunci-hint").textContent = tipe === "multiple"
     ? "Centang semua pilihan yang benar. Jawaban harus lengkap untuk mendapat poin."
     : tipe === "benar_salah" ? "A = Benar, B = Salah." : "Pilih satu jawaban yang benar.";
@@ -261,6 +265,9 @@ function updateKeyFields() {
     $("opsi_b").value = "Salah";
     $("opsi_c").value = "—";
     $("opsi_d").value = "—";
+  } else {
+    if ($("opsi_c").value === "—") $("opsi_c").value = "";
+    if ($("opsi_d").value === "—") $("opsi_d").value = "";
   }
 }
 

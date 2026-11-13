@@ -189,9 +189,10 @@ function renderSoal() {
 
   const dipilih = opsiTerpilih(soal.id);
   const multiple = soal.tipe_soal === "multiple";
+  const hurufSoal = soal.tipe_soal === "benar_salah" ? ["A", "B"] : HURUF;
   const pilihanAktif = multiple ? jawabanMultiple(dipilih) : [dipilih];
 
-  $("exam-opsi").innerHTML = HURUF.map((huruf) => {
+  $("exam-opsi").innerHTML = hurufSoal.map((huruf) => {
     const aktif = pilihanAktif.includes(huruf);
     return `
       <button type="button" data-jawab="${huruf}"
