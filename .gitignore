@@ -17,3 +17,8 @@ tools/_*.csv
 Thumbs.db
 .vscode/
 *.swp
+
+# Dependensi lokal Supabase CLI
+node_modules/
+**/node_modules/
+cbt/supabase/.temp/

@@ -1,0 +1,57 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const out = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const newPassword = () => { const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"; const values = crypto.getRandomValues(new Uint32Array(8)); return Array.from(values, (v) => chars[v % chars.length]).join(""); };
+
+Deno.serve(async (request) => {
+  if (request.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const auth = request.headers.get("Authorization");
+  if (!auth) return out({ error: "Sesi login tidak ditemukan." }, 401);
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const anon = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
+  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const { data: { user } } = await anon.auth.getUser();
+  if (!user) return out({ error: "Sesi login tidak valid." }, 401);
+  const { data: guru } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (guru?.role !== "guru") return out({ error: "Hanya guru yang dapat mengelola siswa." }, 403);
+
+  let body: { action?: string; id?: string; nama?: string; kelas_id?: number };
+  try { body = await request.json(); } catch { return out({ error: "Data tidak valid." }, 400); }
+  const action = body.action || "list";
+
+  if (action === "list") {
+    const { data, error } = await admin.from("profiles").select("id,nama_lengkap,nomor_induk,kelas_id,kelas:kelas_id(id,nama)").eq("role", "murid").order("nomor_induk");
+    if (error) return out({ error: error.message }, 500);
+    return out({ siswa: data || [] });
+  }
+
+  if (!body.id) return out({ error: "ID siswa wajib diisi." }, 400);
+  const { data: siswa } = await admin.from("profiles").select("id,role,nama_lengkap,kelas_id").eq("id", body.id).maybeSingle();
+  if (!siswa || siswa.role !== "murid") return out({ error: "Siswa tidak ditemukan." }, 404);
+
+  if (action === "update") {
+    const nama = String(body.nama || "").trim();
+    if (!nama) return out({ error: "Nama wajib diisi." }, 400);
+    const update = await admin.from("profiles").update({ nama_lengkap: nama, kelas_id: body.kelas_id || null }).eq("id", body.id);
+    if (update.error) return out({ error: update.error.message }, 400);
+    const authUser = await admin.auth.admin.getUserById(body.id);
+    if (authUser.data.user) await admin.auth.admin.updateUserById(body.id, { user_metadata: { ...authUser.data.user.user_metadata, nama_lengkap: nama, kelas_id: body.kelas_id || null } });
+    return out({ ok: true });
+  }
+
+  if (action === "reset_password") {
+    const password = newPassword();
+    const reset = await admin.auth.admin.updateUserById(body.id, { password });
+    if (reset.error) return out({ error: reset.error.message }, 400);
+    return out({ ok: true, password });
+  }
+
+  if (action === "delete") {
+    const deleted = await admin.auth.admin.deleteUser(body.id);
+    if (deleted.error) return out({ error: deleted.error.message }, 400);
+    return out({ ok: true });
+  }
+
+  return out({ error: "Aksi tidak dikenal." }, 400);
+});

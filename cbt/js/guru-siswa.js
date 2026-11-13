@@ -1,6 +1,6 @@
 const db = window.CBT.db;
 const $ = (id) => document.getElementById(id);
-const state = { rows: [], hasil: [], page: 0 };
+const state = { rows: [], hasil: [], page: 0, siswa: [], kelas: [] };
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function alertBox(message, ok = false) {
@@ -40,6 +40,27 @@ function csv(rows) {
   return [headers, ...rows.map((r) => headers.map((h) => r[h] || ""))].map((row) => row.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\r\n");
 }
 
+async function callManage(body) {
+  const { data: { session } } = await db.auth.getSession();
+  const response = await fetch(`${window.CBT.supabaseUrl}/functions/v1/kelola-siswa`, { method: "POST", headers: { Authorization: `Bearer ${session.access_token}`, apikey: window.CBT.supabaseKey, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Operasi siswa gagal.");
+  return result;
+}
+
+function renderSiswa() {
+  const search = $("siswa-search").value.trim().toLowerCase();
+  const rows = state.siswa.filter((row) => `${row.nomor_induk || ""} ${row.nama_lengkap || ""}`.toLowerCase().includes(search));
+  $("siswa-count").textContent = `${rows.length} dari ${state.siswa.length} siswa`;
+  $("siswa-list").innerHTML = rows.map((row) => `<tr><td class="px-3 py-2 font-mono text-xs">${esc(row.nomor_induk)}</td><td class="px-3 py-2">${esc(row.nama_lengkap)}</td><td class="px-3 py-2">${esc(row.kelas?.nama || "—")}</td><td class="px-3 py-2"><button data-action="edit" data-id="${row.id}" class="mr-1 rounded border border-indigo-200 px-2 py-1 text-[11px] font-semibold text-indigo-700">Edit</button><button data-action="reset" data-id="${row.id}" class="mr-1 rounded border border-amber-200 px-2 py-1 text-[11px] font-semibold text-amber-700">Reset password</button><button data-action="delete" data-id="${row.id}" class="rounded border border-rose-200 px-2 py-1 text-[11px] font-semibold text-rose-700">Hapus</button></td></tr>`).join("");
+}
+
+async function loadSiswa() {
+  const result = await callManage({ action: "list" });
+  state.siswa = result.siswa || [];
+  renderSiswa();
+}
+
 $("file").addEventListener("change", async () => {
   const file = $("file").files[0]; if (!file) return;
   $("file-name").textContent = file.name;
@@ -72,11 +93,38 @@ $("btn-import").addEventListener("click", async () => {
 
 $("btn-download").addEventListener("click", () => { const blob = new Blob(["\ufeff" + csv(state.hasil)], { type: "text/csv;charset=utf-8" }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `akun-siswa-${new Date().toISOString().slice(0, 10)}.csv`; link.click(); URL.revokeObjectURL(link.href); });
 
+$("btn-load-siswa").addEventListener("click", async () => { try { await loadSiswa(); alertBox("Daftar siswa berhasil dimuat.", true); } catch (error) { alertBox(error.message); } });
+$("siswa-search").addEventListener("input", renderSiswa);
+$("siswa-list").addEventListener("click", async (event) => {
+  const button = event.target.closest("button[data-action]"); if (!button) return;
+  const row = state.siswa.find((item) => item.id === button.dataset.id); if (!row) return;
+  try {
+    if (button.dataset.action === "delete") {
+      if (!confirm(`Hapus akun ${row.nomor_induk} — ${row.nama_lengkap}?`)) return;
+      await callManage({ action: "delete", id: row.id }); alertBox("Akun siswa dihapus.", true);
+    } else if (button.dataset.action === "reset") {
+      if (!confirm(`Buat password baru untuk ${row.nama_lengkap}?`)) return;
+      const result = await callManage({ action: "reset_password", id: row.id });
+      alertBox(`Password baru ${row.nama_lengkap}: ${result.password}`, true);
+    } else {
+      const nama = prompt("Nama siswa:", row.nama_lengkap); if (nama === null) return;
+      const kelas = prompt(`Kelas siswa (saat ini ${row.kelas?.nama || "kosong"}):\nIsi nama kelas, contoh 7.1`, row.kelas?.nama || ""); if (kelas === null) return;
+      const found = state.kelas.find((item) => item.nama === kelas.trim());
+      if (!found) throw new Error("Kelas tidak ditemukan. Gunakan nama seperti 7.1 atau 8.5.");
+      await callManage({ action: "update", id: row.id, nama: nama.trim(), kelas_id: found.id }); alertBox("Data siswa diperbarui.", true);
+    }
+    await loadSiswa();
+  } catch (error) { alertBox(error.message); }
+});
+
 async function boot() {
   const { data: { session } } = await db.auth.getSession(); if (!session) return location.replace("index.html");
   const { data: profile } = await db.from("profiles").select("nama_lengkap,role").eq("id", session.user.id).maybeSingle();
   if (!profile || profile.role !== "guru") return location.replace("app.html");
+  const kelas = await db.from("kelas").select("id,nama").order("urutan");
+  state.kelas = kelas.data || [];
   $("user-name").textContent = profile.nama_lengkap || session.user.email; $("year").textContent = new Date().getFullYear(); $("boot").classList.add("hidden"); $("app").classList.remove("hidden"); $("app").classList.add("flex");
+  try { await loadSiswa(); } catch (error) { alertBox("Daftar siswa belum tersedia: " + error.message); }
 }
 $("logout").addEventListener("click", async () => { await db.auth.signOut(); location.replace("index.html"); });
 if (db) boot(); else location.replace("index.html");
