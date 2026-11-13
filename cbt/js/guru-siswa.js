@@ -50,7 +50,8 @@ async function callManage(body) {
 
 function renderSiswa() {
   const search = $("siswa-search").value.trim().toLowerCase();
-  const rows = state.siswa.filter((row) => `${row.nomor_induk || ""} ${row.nama_lengkap || ""}`.toLowerCase().includes(search));
+  const kelas = $("siswa-kelas").value;
+  const rows = state.siswa.filter((row) => (!kelas || row.kelas?.nama === kelas) && `${row.nomor_induk || ""} ${row.nama_lengkap || ""}`.toLowerCase().includes(search));
   const perPage = 100;
   const totalPage = Math.max(1, Math.ceil(rows.length / perPage));
   state.siswaPage = Math.min(state.siswaPage, totalPage - 1);
@@ -60,6 +61,10 @@ function renderSiswa() {
   $("siswa-page").textContent = `Halaman ${rows.length ? state.siswaPage + 1 : 0} dari ${rows.length ? totalPage : 0}`;
   $("btn-prev-siswa").disabled = state.siswaPage === 0;
   $("btn-next-siswa").disabled = state.siswaPage >= totalPage - 1 || !rows.length;
+}
+
+function renderKelasFilter() {
+  $("siswa-kelas").innerHTML = '<option value="">Semua kelas</option>' + state.kelas.map((kelas) => `<option value="${esc(kelas.nama)}">${esc(kelas.nama)}</option>`).join("");
 }
 
 async function loadSiswa() {
@@ -102,8 +107,9 @@ $("btn-download").addEventListener("click", () => { const blob = new Blob(["\ufe
 
 $("btn-load-siswa").addEventListener("click", async () => { try { await loadSiswa(); alertBox("Daftar siswa berhasil dimuat.", true); } catch (error) { alertBox(error.message); } });
 $("siswa-search").addEventListener("input", () => { state.siswaPage = 0; renderSiswa(); });
+$("siswa-kelas").addEventListener("change", () => { state.siswaPage = 0; renderSiswa(); });
 $("btn-prev-siswa").addEventListener("click", () => { if (state.siswaPage > 0) { state.siswaPage -= 1; renderSiswa(); } });
-$("btn-next-siswa").addEventListener("click", () => { const total = Math.ceil(state.siswa.filter((row) => `${row.nomor_induk || ""} ${row.nama_lengkap || ""}`.toLowerCase().includes($("siswa-search").value.trim().toLowerCase())).length / 100); if (state.siswaPage + 1 < total) { state.siswaPage += 1; renderSiswa(); } });
+$("btn-next-siswa").addEventListener("click", () => { const kelas = $("siswa-kelas").value; const search = $("siswa-search").value.trim().toLowerCase(); const total = Math.ceil(state.siswa.filter((row) => (!kelas || row.kelas?.nama === kelas) && `${row.nomor_induk || ""} ${row.nama_lengkap || ""}`.toLowerCase().includes(search)).length / 100); if (state.siswaPage + 1 < total) { state.siswaPage += 1; renderSiswa(); } });
 $("siswa-list").addEventListener("click", async (event) => {
   const button = event.target.closest("button[data-action]"); if (!button) return;
   const row = state.siswa.find((item) => item.id === button.dataset.id); if (!row) return;
@@ -132,6 +138,7 @@ async function boot() {
   if (!profile || profile.role !== "guru") return location.replace("app.html");
   const kelas = await db.from("kelas").select("id,nama").order("urutan");
   state.kelas = kelas.data || [];
+  renderKelasFilter();
   $("user-name").textContent = profile.nama_lengkap || session.user.email; $("year").textContent = new Date().getFullYear(); $("boot").classList.add("hidden"); $("app").classList.remove("hidden"); $("app").classList.add("flex");
   try { await loadSiswa(); } catch (error) { alertBox("Daftar siswa belum tersedia: " + error.message); }
 }
