@@ -1,5 +1,5 @@
-# Tiny static file server for testing the calculator app.
-# Contoh: .\serve.ps1 -Port 8010 -Root .\cbt
+# Tiny static file server for testing the CBT app.
+# Contoh: .\serve.ps1 -Port 8030 -Root .\cbt
 param(
     [int]$Port = 8000,
     [string]$Root = ""

@@ -1,62 +1,49 @@
-# Default Project
+# CBT11
 
-Dua aplikasi statis yang terpisah, dijalankan dengan satu server lokal.
+Aplikasi Computer Based Test berbasis HTML, Tailwind CSS, Vanilla JavaScript,
+dan Supabase.
 
-```
-Default Project/
-├── kalkulator/             Aplikasi kalkulator
-│   ├── index.html
-│   ├── script.js
-│   └── style.css
-│
-├── cbt/                    Aplikasi CBT (Supabase)
-│   ├── index.html          Login & daftar
+## Struktur
+
+```text
+CBT11/
+├── cbt/                    Aplikasi CBT
+│   ├── index.html          Login siswa/guru
 │   ├── app.html            Dashboard
-│   ├── guru-soal.html      Bank Soal (guru)
-│   ├── js/
-│   │   ├── config.js       URL + key Supabase
-│   │   ├── auth.js
-│   │   ├── app.js
-│   │   └── soal.js
-│   ├── supabase/
-│   │   ├── schema.sql
-│   │   └── seed.sql
-│   └── README.md
-│
-├── serve.ps1               Server statis untuk keduanya
-└── tools/                  Skrip sekali jalan (tidak ikut di-deploy)
-    ├── import-siswa.ps1    Buat akun siswa massal via Admin API
-    └── contoh-siswa.csv    Template CSV (NIS,Nama,Kelas)
-
-> File `tools/akun-siswa-*.csv` dan `tools/secret.txt` sengaja diabaikan
-> Git karena berisi password siswa atau secret key.
+│   ├── guru-soal.html      Bank soal
+│   ├── guru-ujian.html     Paket ujian
+│   ├── guru-hasil.html     Rekap hasil dan detail jawaban
+│   ├── ujian.html          Halaman pengerjaan siswa
+│   └── supabase/            File SQL database
+├── tools/                  Skrip impor akun siswa
+├── serve.ps1               Server lokal
+└── .gitignore
 ```
 
 ## Menjalankan
 
-Kalkulator:
+Dari folder `CBT11`:
 
 ```powershell
-.\serve.ps1 -Port 8000 -Root .\kalkulator
+.\serve.ps1 -Port 8030 -Root .\cbt
 ```
 
-Buka http://localhost:8000/
+Buka:
 
-CBT:
-
-```powershell
-.\serve.ps1 -Port 8010 -Root .\cbt
+```text
+http://localhost:8030/index.html
 ```
 
-Buka http://localhost:8010/
+File `tools/akun-siswa-*.csv` dan `tools/secret.txt` sengaja tidak masuk Git
+karena berisi password siswa atau secret key.
 
-Keduanya bisa jalan bersamaan karena beda port. Tekan `Ctrl+C` di jendela
-PowerShell untuk menghentikan server.
+## Database
 
-## Menghentikan server yang masih jalan
+Jalankan file SQL di Supabase SQL Editor sesuai urutan:
 
-```powershell
-Get-NetTCPConnection -LocalPort 8000,8010 -State Listen -ErrorAction SilentlyContinue |
-  Select-Object -ExpandProperty OwningProcess -Unique |
-  ForEach-Object { Stop-Process -Id $_ -Force }
-```
+1. `cbt/supabase/schema.sql`
+2. `cbt/supabase/02_kelas.sql`
+3. `cbt/supabase/03_ujian.sql`
+4. `cbt/supabase/04_tipe-soal.sql`
+5. `cbt/supabase/05_gambar-soal.sql`
+6. `cbt/supabase/06-target-kelas.sql`
