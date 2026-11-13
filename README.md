@@ -47,3 +47,17 @@ Jalankan file SQL di Supabase SQL Editor sesuai urutan:
 4. `cbt/supabase/04_tipe-soal.sql`
 5. `cbt/supabase/05_gambar-soal.sql`
 6. `cbt/supabase/06-target-kelas.sql`
+
+## Import akun siswa tanpa PowerShell
+
+Fitur **Import Siswa** membutuhkan Edge Function agar service key tidak pernah
+masuk ke browser. Deploy dengan Supabase CLI dari folder `CBT11`:
+
+```powershell
+supabase functions deploy import-siswa
+```
+
+Setelah deploy, guru dapat membuka **Dashboard → Import Siswa**, mengunggah
+`.xlsx`, `.xls`, atau `.csv` dengan kolom `NIS`, `Nama`, `Kelas`, lalu
+mengunduh daftar password hasil import. Password hanya dikirim sebagai hasil
+import dan tidak disimpan di database.
