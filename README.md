@@ -48,6 +48,10 @@ Jalankan file SQL di Supabase SQL Editor sesuai urutan:
 5. `cbt/supabase/05_gambar-soal.sql`
 6. `cbt/supabase/06-target-kelas.sql`
 
+## Deploy lokal di PC
+
+Panduan lengkap tersedia di [`docs/DEPLOY-PC.md`](docs/DEPLOY-PC.md).
+
 ## Import akun siswa tanpa PowerShell
 
 Fitur **Import Siswa** membutuhkan Edge Function agar service key tidak pernah
