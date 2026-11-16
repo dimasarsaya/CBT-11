@@ -2,7 +2,8 @@
 # Contoh: .\serve.ps1 -Port 8030 -Root .\cbt
 param(
     [int]$Port = 8000,
-    [string]$Root = ""
+    [string]$Root = "",
+    [switch]$Network
 )
 
 $root = if ([string]::IsNullOrWhiteSpace($Root)) {
@@ -11,9 +12,14 @@ $root = if ([string]::IsNullOrWhiteSpace($Root)) {
     (Resolve-Path $Root).Path
 }
 $listener = New-Object System.Net.HttpListener
-$listener.Prefixes.Add("http://localhost:$Port/")
+$prefix = if ($Network) { "http://+:$Port/" } else { "http://localhost:$Port/" }
+$listener.Prefixes.Add($prefix)
 $listener.Start()
-Write-Host "Serving $root on http://localhost:$Port/"
+if ($Network) {
+    Write-Host "Serving $root on all network interfaces at port $Port"
+} else {
+    Write-Host "Serving $root on http://localhost:$Port/"
+}
 
 while ($listener.IsListening) {
     $context = $listener.GetContext()
