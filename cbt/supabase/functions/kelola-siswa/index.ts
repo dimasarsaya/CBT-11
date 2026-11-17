@@ -47,6 +47,23 @@ Deno.serve(async (request) => {
     return out({ ok: true, password });
   }
 
+  if (action === "reset_by_class") {
+    const kelasId = body.kelas_id ? Number(body.kelas_id) : null;
+    let query = admin.from("profiles").select("id,nama_lengkap,nomor_induk,kelas_id,kelas:kelas_id(id,nama)").eq("role", "murid").order("nomor_induk");
+    if (kelasId) query = query.eq("kelas_id", kelasId);
+    const { data: siswaRows, error: siswaError } = await query;
+    if (siswaError) return out({ error: siswaError.message }, 500);
+    if (!siswaRows?.length) return out({ error: "Tidak ada siswa pada pilihan kelas tersebut." }, 400);
+    if (siswaRows.length > 2000) return out({ error: "Maksimal 2.000 akun per proses reset." }, 400);
+    const hasil = [];
+    for (const row of siswaRows) {
+      const password = newPassword();
+      const reset = await admin.auth.admin.updateUserById(row.id, { password });
+      hasil.push({ NIS: row.nomor_induk, Nama: row.nama_lengkap, Kelas: row.kelas?.nama || "", Email: `${row.nomor_induk}@siswa.sekolah.id`, Password: reset.error ? "" : password, Status: reset.error ? `GAGAL: ${reset.error.message}` : "OK" });
+    }
+    return out({ hasil });
+  }
+
   if (action === "delete") {
     const deleted = await admin.auth.admin.deleteUser(body.id);
     if (deleted.error) return out({ error: deleted.error.message }, 400);

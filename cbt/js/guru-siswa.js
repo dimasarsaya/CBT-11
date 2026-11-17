@@ -65,6 +65,7 @@ function renderSiswa() {
 
 function renderKelasFilter() {
   $("siswa-kelas").innerHTML = '<option value="">Semua kelas</option>' + state.kelas.map((kelas) => `<option value="${esc(kelas.nama)}">${esc(kelas.nama)}</option>`).join("");
+  $("reset-kelas").innerHTML = '<option value="">Semua siswa</option>' + state.kelas.map((kelas) => `<option value="${kelas.id}">${esc(kelas.nama)}</option>`).join("");
 }
 
 async function loadSiswa() {
@@ -130,6 +131,20 @@ $("siswa-list").addEventListener("click", async (event) => {
     }
     await loadSiswa();
   } catch (error) { alertBox(error.message); }
+});
+
+$("btn-reset-semua").addEventListener("click", async () => {
+  const kelasId = $("reset-kelas").value;
+  const kelasNama = $("reset-kelas").selectedOptions[0]?.textContent || "semua siswa";
+  if (!confirm(`Reset password untuk ${kelasNama}?\n\nPassword lama langsung tidak berlaku dan password baru akan dibuat.`)) return;
+  const button = $("btn-reset-semua"); button.disabled = true; button.textContent = "Memproses…";
+  try {
+    const result = await callManage({ action: "reset_by_class", kelas_id: kelasId || null });
+    state.hasil = result.hasil || [];
+    $("result").innerHTML = state.hasil.map((r) => `<tr><td class="px-3 py-2">${esc(r.NIS)}</td><td class="px-3 py-2">${esc(r.Nama)}</td><td class="px-3 py-2">${esc(r.Kelas)}</td><td class="px-3 py-2 font-mono text-xs">${esc(r.Password || "—")}</td><td class="px-3 py-2 text-xs">${esc(r.Status)}</td></tr>`).join("");
+    $("result-section").classList.remove("hidden"); alertBox(`Reset selesai untuk ${state.hasil.length} siswa. Segera unduh daftar password baru.`, true);
+  } catch (error) { alertBox(error.message); }
+  button.disabled = false; button.textContent = "Reset password";
 });
 
 async function boot() {
