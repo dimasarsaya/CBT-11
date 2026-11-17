@@ -160,11 +160,15 @@ function renderList() {
         </div>
 
         <div class="mt-3 flex items-center justify-end gap-1.5 border-t border-slate-100 pt-3">
-          <button type="button" data-action="edit" data-id="${item.id}"
-            class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-indigo-300 hover:text-indigo-700">
-            Edit
-          </button>
-          <button type="button" data-action="delete" data-id="${item.id}"
+           <button type="button" data-action="edit" data-id="${item.id}"
+             class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-indigo-300 hover:text-indigo-700">
+             Edit
+           </button>
+           <button type="button" data-action="duplicate" data-id="${item.id}"
+             class="rounded-md border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50">
+             Duplikat
+           </button>
+           <button type="button" data-action="delete" data-id="${item.id}"
             class="rounded-md border border-rose-200 bg-white px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50">
             Hapus
           </button>
@@ -417,6 +421,43 @@ $("soal-list").addEventListener("click", async (event) => {
 
   if (button.dataset.action === "edit") {
     startEdit(id);
+    return;
+  }
+
+  if (button.dataset.action === "duplicate") {
+    const item = state.soal.find((row) => row.id === id);
+    if (!item) return;
+    if (!window.confirm("Buat salinan soal ini? Gambar tidak disalin otomatis.")) return;
+
+    button.disabled = true;
+    const salinan = {
+      kategori: item.kategori,
+      pertanyaan: `${item.pertanyaan} (Salinan)`,
+      opsi_a: item.opsi_a,
+      opsi_b: item.opsi_b,
+      opsi_c: item.opsi_c,
+      opsi_d: item.opsi_d,
+      kunci_jawaban: item.kunci_jawaban,
+      tipe_soal: item.tipe_soal || "tunggal",
+      poin_a: item.poin_a ?? 1,
+      poin_b: item.poin_b ?? 0,
+      poin_c: item.poin_c ?? 0,
+      poin_d: item.poin_d ?? 0,
+      created_by: state.user.id,
+    };
+    const { error } = await db.from("bank_soal").insert(salinan);
+    button.disabled = false;
+
+    if (error) {
+      showError(friendly(error.message));
+      return;
+    }
+    showOk("Soal berhasil diduplikat. Silakan edit angkanya atau teksnya.");
+    try {
+      await loadSoal();
+    } catch (err) {
+      showError("Duplikat tersimpan, tetapi daftar gagal dimuat ulang: " + err.message);
+    }
     return;
   }
 
