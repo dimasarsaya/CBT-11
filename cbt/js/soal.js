@@ -144,11 +144,18 @@ function opsiRow(letter, text, kunci) {
 function renderList() {
   const keyword = $("search").value.trim().toLowerCase();
   const kategori = $("filter-kategori").value;
+  const tipe = $("filter-tipe").value;
+  const urutan = $("sort-soal").value;
 
   const filtered = state.soal.filter((item) => {
     const cocokKategori = !kategori || item.kategori === kategori;
-     const cocokKata = !keyword || plainText(item.pertanyaan).toLowerCase().includes(keyword);
-    return cocokKategori && cocokKata;
+    const cocokTipe = !tipe || (item.tipe_soal || "tunggal") === tipe;
+    const cocokKata = !keyword || plainText(item.pertanyaan).toLowerCase().includes(keyword);
+    return cocokKategori && cocokTipe && cocokKata;
+  }).sort((a, b) => {
+    if (urutan === "terlama") return Number(a.id) - Number(b.id);
+    if (urutan === "nomor") return Number(a.id) - Number(b.id);
+    return Number(b.id) - Number(a.id);
   });
 
   const totalKategori = new Set(state.soal.map((item) => item.kategori)).size;
@@ -450,6 +457,8 @@ $("btn-cancel").addEventListener("click", resetForm);
 
 $("search").addEventListener("input", renderList);
 $("filter-kategori").addEventListener("change", renderList);
+$("filter-tipe").addEventListener("change", renderList);
+$("sort-soal").addEventListener("change", renderList);
 
 // Delegasi tombol edit/hapus
 $("soal-list").addEventListener("click", async (event) => {
