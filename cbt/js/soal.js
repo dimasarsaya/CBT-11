@@ -89,6 +89,15 @@ function showOk(message) {
   $("alert-error").classList.add("hidden");
   $("alert-ok").textContent = message;
   $("alert-ok").classList.remove("hidden");
+  const toast = $("toast");
+  toast.textContent = message;
+  toast.classList.remove("hidden");
+  toast.classList.remove("opacity-0");
+  window.clearTimeout(showOk._toastTimer);
+  showOk._toastTimer = window.setTimeout(() => {
+    toast.classList.add("opacity-0");
+    window.setTimeout(() => toast.classList.add("hidden"), 250);
+  }, 3000);
   window.clearTimeout(showOk._timer);
   showOk._timer = window.setTimeout(() => $("alert-ok").classList.add("hidden"), 2500);
 }
