@@ -14,6 +14,7 @@ const state = {
   gambarPath: null,
   gambarBaru: null,
   hapusGambar: false,
+  selectedIds: new Set(),
 };
 
 const editors = {};
@@ -170,6 +171,7 @@ function renderList() {
         <p class="mt-3 text-sm font-semibold text-slate-700">Belum ada soal</p>
         <p class="mt-1 text-xs text-slate-500">Tambahkan soal pertama lewat formulir di samping.</p>
       </div>`;
+    renderBulkBar();
     return;
   }
 
@@ -179,6 +181,7 @@ function renderList() {
         <p class="text-sm font-semibold text-slate-700">Tidak ada soal yang cocok</p>
         <p class="mt-1 text-xs text-slate-500">Ubah kata kunci atau pilih kategori lain.</p>
       </div>`;
+    renderBulkBar();
     return;
   }
 
@@ -187,9 +190,7 @@ function renderList() {
       (item) => `
       <article class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-indigo-200">
         <div class="flex items-start justify-between gap-3">
-          <span class="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">
-            ${esc(item.kategori)}
-          </span>
+          <div class="flex items-center gap-2"><input type="checkbox" data-select-soal="${item.id}" ${state.selectedIds.has(item.id) ? "checked" : ""} class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" /><span class="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">${esc(item.kategori)}</span></div>
           <span class="shrink-0 text-[11px] text-slate-400">#${item.id} · ${formatDate(item.created_at)}</span>
         </div>
 
@@ -221,6 +222,13 @@ function renderList() {
       </article>`
     )
     .join("");
+  renderBulkBar();
+}
+
+function renderBulkBar() {
+  const count = state.selectedIds.size;
+  $("bulk-bar").classList.toggle("hidden", count === 0);
+  $("bulk-count").textContent = `${count} soal dipilih`;
 }
 
 // ------------------------------------------------------------
@@ -236,6 +244,7 @@ async function loadSoal() {
   if (error) throw error;
 
   state.soal = data || [];
+  state.selectedIds = new Set([...state.selectedIds].filter((id) => state.soal.some((item) => item.id === id)));
   renderKategoriOptions();
   renderList();
 }
@@ -462,6 +471,14 @@ $("sort-soal").addEventListener("change", renderList);
 
 // Delegasi tombol edit/hapus
 $("soal-list").addEventListener("click", async (event) => {
+  const checkbox = event.target.closest("input[data-select-soal]");
+  if (checkbox) {
+    const id = Number(checkbox.dataset.selectSoal);
+    if (checkbox.checked) state.selectedIds.add(id);
+    else state.selectedIds.delete(id);
+    renderBulkBar();
+    return;
+  }
   const button = event.target.closest("button[data-action]");
   if (!button) return;
 
@@ -533,6 +550,33 @@ $("soal-list").addEventListener("click", async (event) => {
       showError("Soal terhapus, tetapi daftar gagal dimuat ulang: " + err.message);
     }
   }
+});
+
+$("btn-bulk-batal").addEventListener("click", () => { state.selectedIds.clear(); renderList(); });
+
+$("btn-bulk-hapus").addEventListener("click", async () => {
+  const ids = [...state.selectedIds];
+  if (!ids.length) return;
+  if (!window.confirm(`Hapus ${ids.length} soal terpilih? Tindakan ini tidak dapat dibatalkan.`)) return;
+  const button = $("btn-bulk-hapus"); button.disabled = true;
+  const { error } = await db.from("bank_soal").delete().in("id", ids);
+  button.disabled = false;
+  if (error) { showError(friendly(error.message)); return; }
+  state.selectedIds.clear(); showOk(`${ids.length} soal berhasil dihapus.`);
+  await loadSoal();
+});
+
+$("btn-bulk-pindah").addEventListener("click", async () => {
+  const ids = [...state.selectedIds];
+  const kategori = $("bulk-kategori").value.trim();
+  if (!ids.length) return;
+  if (!kategori) { showError("Isi kategori tujuan terlebih dahulu."); return; }
+  const button = $("btn-bulk-pindah"); button.disabled = true;
+  const { error } = await db.from("bank_soal").update({ kategori }).in("id", ids);
+  button.disabled = false;
+  if (error) { showError(friendly(error.message)); return; }
+  state.selectedIds.clear(); $("bulk-kategori").value = ""; showOk(`${ids.length} soal dipindahkan ke kategori ${kategori}.`);
+  await loadSoal();
 });
 
 // ------------------------------------------------------------
