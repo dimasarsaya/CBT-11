@@ -15,6 +15,7 @@ const state = {
   gambarBaru: null,
   hapusGambar: false,
   selectedIds: new Set(),
+  importRows: [],
 };
 
 const editors = {};
@@ -53,6 +54,56 @@ function richHtml(value) {
     else [...node.attributes].forEach((attr) => node.removeAttribute(attr.name));
   });
   return doc.body.innerHTML;
+}
+
+function importHeader(value) {
+  return String(value || "").toLowerCase().replace(/[\s_-]+/g, "");
+}
+
+function importValue(row, ...names) {
+  const entries = Object.entries(row);
+  const found = entries.find(([key]) => names.includes(importHeader(key)));
+  return found ? String(found[1] ?? "").trim() : "";
+}
+
+function normalizeImportType(value) {
+  const type = importHeader(value);
+  if (["multiple", "multipleanswer"].includes(type)) return "multiple";
+  if (["benarsalah", "benar/salah", "truefalse"].includes(type)) return "benar_salah";
+  return "tunggal";
+}
+
+function validateImportRow(raw, index) {
+  const kategori = importValue(raw, "kategori");
+  const tipe_soal = normalizeImportType(importValue(raw, "tipesoal", "tipe"));
+  const pertanyaan = importValue(raw, "pertanyaan", "soal");
+  let opsi_a = importValue(raw, "opsia", "a");
+  let opsi_b = importValue(raw, "opsib", "b");
+  let opsi_c = importValue(raw, "opsic", "c");
+  let opsi_d = importValue(raw, "opsid", "d");
+  let kunci_jawaban = importValue(raw, "kuncijawaban", "kunci").toUpperCase().replace(/\s+/g, "");
+  const poin = ["a", "b", "c", "d"].map((letter) => Number(importValue(raw, `po${letter}`, `poin${letter}`) || 0));
+  const errors = [];
+
+  if (!kategori) errors.push("kategori kosong");
+  if (!pertanyaan) errors.push("pertanyaan kosong");
+  if (tipe_soal === "benar_salah") { opsi_a = "Benar"; opsi_b = "Salah"; opsi_c = "—"; opsi_d = "—"; }
+  if (!opsi_a || !opsi_b || !opsi_c || !opsi_d) errors.push("opsi belum lengkap");
+  if (tipe_soal === "multiple") {
+    kunci_jawaban = [...new Set(kunci_jawaban.split(",").filter((letter) => "ABCD".includes(letter)))].sort().join(",");
+    if (!kunci_jawaban) errors.push("kunci multiple tidak valid");
+  } else if (!/^[ABCD]$/.test(kunci_jawaban) || (tipe_soal === "benar_salah" && !["A", "B"].includes(kunci_jawaban))) errors.push("kunci tidak valid");
+  if (poin.some((value) => !Number.isFinite(value) || value < 0)) errors.push("poin tidak valid");
+  if (poin.every((value) => value === 0)) errors.push("minimal satu poin harus lebih dari 0");
+
+  return { row: { kategori, tipe_soal, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, kunci_jawaban, poin_a: poin[0], poin_b: poin[1], poin_c: poin[2], poin_d: poin[3], created_by: state.user?.id }, line: index + 2, error: errors.join(", ") };
+}
+
+function renderImportPreview() {
+  const valid = state.importRows.filter((item) => !item.error).length;
+  $("import-soal-count").textContent = `${state.importRows.length} baris terbaca · ${valid} siap diimport`;
+  $("preview-soal-import").innerHTML = state.importRows.slice(0, 100).map((item) => `<tr><td class="px-3 py-2">${item.line}</td><td class="px-3 py-2">${esc(item.row.kategori)}</td><td class="px-3 py-2">${esc(item.row.tipe_soal)}</td><td class="max-w-xs px-3 py-2">${esc(plainText(item.row.pertanyaan))}</td><td class="px-3 py-2">${esc(item.row.kunci_jawaban)}</td><td class="px-3 py-2">${item.row.poin_a + item.row.poin_b + item.row.poin_c + item.row.poin_d}</td><td class="px-3 py-2 ${item.error ? "text-rose-600" : "text-emerald-600"}">${esc(item.error || "Siap")}</td></tr>`).join("");
+  $("btn-import-soal").disabled = !valid;
 }
 
 const LABEL = { A: "opsi_a", B: "opsi_b", C: "opsi_c", D: "opsi_d" };
@@ -639,6 +690,54 @@ $("logout").addEventListener("click", async () => {
 });
 
 $("year").textContent = new Date().getFullYear();
+
+$("file-soal").addEventListener("change", async () => {
+  const file = $("file-soal").files[0];
+  if (!file) return;
+  $("file-soal-name").textContent = file.name;
+  try {
+    const buffer = await file.arrayBuffer();
+    const workbook = XLSX.read(buffer, { type: "array" });
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+    state.importRows = rawRows.map((row, index) => validateImportRow(row, index));
+    renderImportPreview();
+    showOk("File soal berhasil dibaca. Periksa pratinjau sebelum import.");
+  } catch (error) {
+    state.importRows = [];
+    renderImportPreview();
+    showError("File Excel gagal dibaca: " + error.message);
+  }
+});
+
+$("btn-template-soal").addEventListener("click", () => {
+  const content = [
+    ["Kategori", "Tipe Soal", "Pertanyaan", "Opsi A", "Opsi B", "Opsi C", "Opsi D", "Kunci Jawaban", "Poin A", "Poin B", "Poin C", "Poin D"],
+    ["Matematika", "tunggal", "2 + 2 = ...", "3", "4", "5", "6", "B", 0, 5, 0, 0],
+    ["IPA", "multiple", "Pilih planet yang termasuk planet dalam.", "Merkurius", "Bumi", "Jupiter", "Saturnus", "A,B", 3, 3, 0, 0],
+    ["Umum", "benar_salah", "Air membeku pada 0 derajat Celsius.", "Benar", "Salah", "—", "—", "A", 5, 0, 0, 0],
+  ];
+  const csv = content.map((row) => row.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+  const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" })); link.download = "template-bank-soal.csv"; link.click(); URL.revokeObjectURL(link.href);
+});
+
+$("btn-import-soal").addEventListener("click", async () => {
+  const rows = state.importRows.filter((item) => !item.error).map((item) => item.row);
+  if (!rows.length) return;
+  if (!window.confirm(`Import ${rows.length} soal ke bank soal?`)) return;
+  const button = $("btn-import-soal"); button.disabled = true; button.textContent = "Mengimport…";
+  let gagal = null;
+  for (let index = 0; index < rows.length; index += 500) {
+    const { error } = await db.from("bank_soal").insert(rows.slice(index, index + 500));
+    if (error) { gagal = error; break; }
+  }
+  button.disabled = false; button.textContent = "Import soal";
+  if (gagal) { showError("Import gagal: " + friendly(gagal.message)); return; }
+  state.importRows = [];
+  $("file-soal").value = ""; $("file-soal-name").textContent = "Belum ada file"; renderImportPreview();
+  showOk(`${rows.length} soal berhasil diimport.`);
+  await loadSoal();
+});
 
 initEditors();
 
