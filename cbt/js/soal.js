@@ -16,6 +16,44 @@ const state = {
   hapusGambar: false,
 };
 
+const editors = {};
+const EDITOR_FIELDS = ["pertanyaan", "opsi_a", "opsi_b", "opsi_c", "opsi_d"];
+
+function initEditors() {
+  const toolbar = [["bold", "italic", "underline"], [{ list: "ordered" }, { list: "bullet" }], ["clean"]];
+  EDITOR_FIELDS.forEach((field) => {
+    editors[field] = new Quill(`#editor-${field}`, {
+      theme: "snow",
+      placeholder: field === "pertanyaan" ? "Tulis pertanyaan di sini…" : `Pilihan ${field.slice(-1).toUpperCase()}`,
+      modules: { toolbar: field === "pertanyaan" ? toolbar : false },
+    });
+  });
+}
+
+function editorValue(field) {
+  const html = editors[field]?.root.innerHTML || "";
+  return html === "<p><br></p>" ? "" : html.trim();
+}
+
+function setEditorValue(field, value) {
+  editors[field]?.clipboard.dangerouslyPasteHTML(String(value || ""));
+}
+
+function plainText(value) {
+  const doc = new DOMParser().parseFromString(String(value || ""), "text/html");
+  return (doc.body.textContent || "").replace(/\s+/g, " ").trim();
+}
+
+function richHtml(value) {
+  const doc = new DOMParser().parseFromString(String(value || ""), "text/html");
+  const allowed = new Set(["P", "BR", "STRONG", "B", "EM", "I", "U", "OL", "UL", "LI", "SUB", "SUP", "CODE", "SPAN"]);
+  doc.body.querySelectorAll("*").forEach((node) => {
+    if (!allowed.has(node.tagName)) node.replaceWith(...node.childNodes);
+    else [...node.attributes].forEach((attr) => node.removeAttribute(attr.name));
+  });
+  return doc.body.innerHTML;
+}
+
 const LABEL = { A: "opsi_a", B: "opsi_b", C: "opsi_c", D: "opsi_d" };
 
 // ------------------------------------------------------------
@@ -98,7 +136,7 @@ function opsiRow(letter, text, kunci) {
   return `
     <div class="flex items-start gap-2 rounded-md px-2 py-1.5 text-xs leading-relaxed ${style}">
        <span class="font-bold ${correct ? "text-emerald-700" : "text-slate-400"}">${letter}</span>
-      <span class="min-w-0 break-words">${esc(text)}</span>
+       <span class="min-w-0 break-words">${richHtml(text)}</span>
       ${correct ? '<span class="ml-auto shrink-0 text-[10px] font-semibold uppercase tracking-wide text-emerald-600">kunci</span>' : ""}
     </div>`;
 }
@@ -109,7 +147,7 @@ function renderList() {
 
   const filtered = state.soal.filter((item) => {
     const cocokKategori = !kategori || item.kategori === kategori;
-    const cocokKata = !keyword || item.pertanyaan.toLowerCase().includes(keyword);
+     const cocokKata = !keyword || plainText(item.pertanyaan).toLowerCase().includes(keyword);
     return cocokKategori && cocokKata;
   });
 
@@ -148,7 +186,7 @@ function renderList() {
           <span class="shrink-0 text-[11px] text-slate-400">#${item.id} · ${formatDate(item.created_at)}</span>
         </div>
 
-        <p class="mt-2.5 text-sm font-medium leading-relaxed text-slate-900">${esc(item.pertanyaan)}</p>
+        <div class="mt-2.5 text-sm font-medium leading-relaxed text-slate-900">${richHtml(item.pertanyaan)}</div>
         ${item.gambar_url ? `<img src="${esc(item.gambar_url)}" alt="Gambar soal" class="mt-3 max-h-56 rounded-lg border border-slate-200 object-contain" />` : ""}
 
         <div class="mt-3 grid gap-1.5 sm:grid-cols-2">
@@ -198,6 +236,7 @@ async function loadSoal() {
 function resetForm() {
   state.editingId = null;
   $("form-soal").reset();
+  EDITOR_FIELDS.forEach((field) => setEditorValue(field, ""));
   $("kunci").value = "A";
   $("tipe_soal").value = "tunggal";
   ["poin_a", "poin_b", "poin_c", "poin_d"].forEach((id, i) => { $(id).value = i === 0 ? 1 : 0; });
@@ -223,11 +262,11 @@ function startEdit(id) {
   state.editingId = id;
   $("kategori").value = item.kategori;
   $("tipe_soal").value = item.tipe_soal || "tunggal";
-  $("pertanyaan").value = item.pertanyaan;
-  $("opsi_a").value = item.opsi_a;
-  $("opsi_b").value = item.opsi_b;
-  $("opsi_c").value = item.opsi_c;
-  $("opsi_d").value = item.opsi_d;
+  setEditorValue("pertanyaan", item.pertanyaan);
+  setEditorValue("opsi_a", item.opsi_a);
+  setEditorValue("opsi_b", item.opsi_b);
+  setEditorValue("opsi_c", item.opsi_c);
+  setEditorValue("opsi_d", item.opsi_d);
   $("kunci").value = item.kunci_jawaban;
   state.gambarUrl = item.gambar_url || null;
   state.gambarPath = item.gambar_path || null;
@@ -249,7 +288,7 @@ function startEdit(id) {
   $("btn-save").textContent = "Simpan perubahan";
 
   $("form-soal").scrollIntoView({ behavior: "smooth", block: "start" });
-  $("pertanyaan").focus({ preventScroll: true });
+  editors.pertanyaan?.focus();
 }
 
 function updateKeyFields() {
@@ -265,13 +304,13 @@ function updateKeyFields() {
     ? "Centang semua pilihan yang benar. Jawaban harus lengkap untuk mendapat poin."
     : tipe === "benar_salah" ? "A = Benar, B = Salah." : "Pilih satu jawaban yang benar.";
   if (tipe === "benar_salah") {
-    $("opsi_a").value = "Benar";
-    $("opsi_b").value = "Salah";
-    $("opsi_c").value = "—";
-    $("opsi_d").value = "—";
+    setEditorValue("opsi_a", "Benar");
+    setEditorValue("opsi_b", "Salah");
+    setEditorValue("opsi_c", "—");
+    setEditorValue("opsi_d", "—");
   } else {
-    if ($("opsi_c").value === "—") $("opsi_c").value = "";
-    if ($("opsi_d").value === "—") $("opsi_d").value = "";
+    if (plainText(editorValue("opsi_c")) === "—") setEditorValue("opsi_c", "");
+    if (plainText(editorValue("opsi_d")) === "—") setEditorValue("opsi_d", "");
   }
 }
 
@@ -329,11 +368,11 @@ $("form-soal").addEventListener("submit", async (event) => {
 
   const payload = {
     kategori: $("kategori").value.trim(),
-    pertanyaan: $("pertanyaan").value.trim(),
-    opsi_a: $("opsi_a").value.trim(),
-    opsi_b: $("opsi_b").value.trim(),
-    opsi_c: $("opsi_c").value.trim(),
-    opsi_d: $("opsi_d").value.trim(),
+    pertanyaan: editorValue("pertanyaan"),
+    opsi_a: editorValue("opsi_a"),
+    opsi_b: editorValue("opsi_b"),
+    opsi_c: editorValue("opsi_c"),
+    opsi_d: editorValue("opsi_d"),
     tipe_soal: $("tipe_soal").value,
     kunci_jawaban: $("tipe_soal").value === "multiple"
       ? [...$("kunci-multiple").querySelectorAll("input:checked")].map((input) => input.value).join(",")
@@ -432,7 +471,7 @@ $("soal-list").addEventListener("click", async (event) => {
     button.disabled = true;
     const salinan = {
       kategori: item.kategori,
-      pertanyaan: `${item.pertanyaan} (Salinan)`,
+      pertanyaan: `${item.pertanyaan}<p>(Salinan)</p>`,
       opsi_a: item.opsi_a,
       opsi_b: item.opsi_b,
       opsi_c: item.opsi_c,
@@ -463,7 +502,7 @@ $("soal-list").addEventListener("click", async (event) => {
 
   if (button.dataset.action === "delete") {
     const item = state.soal.find((row) => row.id === id);
-    const ringkas = item ? item.pertanyaan.slice(0, 60) + (item.pertanyaan.length > 60 ? "…" : "") : `#${id}`;
+    const ringkas = item ? plainText(item.pertanyaan).slice(0, 60) + (plainText(item.pertanyaan).length > 60 ? "…" : "") : `#${id}`;
 
     if (!window.confirm(`Hapus soal ini?\n\n"${ringkas}"\n\nTindakan ini tidak bisa dibatalkan.`)) return;
 
@@ -538,6 +577,8 @@ $("logout").addEventListener("click", async () => {
 });
 
 $("year").textContent = new Date().getFullYear();
+
+initEditors();
 
 if (!db) {
   location.replace("index.html");

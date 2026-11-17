@@ -257,3 +257,6 @@ berlaku untuk semua kelas.
 Multiple answer menggunakan **partial scoring**: setiap pilihan benar yang
 dipilih mendapat poinnya. Pilihan salah tidak mendapat poin, tetapi tidak
 menghapus poin dari pilihan benar.
+
+Editor soal menggunakan Quill dan mendukung teks tebal, miring, garis bawah,
+serta daftar bernomor/bullet pada pertanyaan dan pilihan jawaban.

@@ -12,6 +12,16 @@ const friendly = window.CBT.friendlyError;
 const HURUF = ["A", "B", "C", "D"];
 const OPSI_KEY = { A: "opsi_a", B: "opsi_b", C: "opsi_c", D: "opsi_d" };
 
+function richHtml(value) {
+  const doc = new DOMParser().parseFromString(String(value || ""), "text/html");
+  const allowed = new Set(["P", "BR", "STRONG", "B", "EM", "I", "U", "OL", "UL", "LI", "SUB", "SUP", "CODE", "SPAN"]);
+  doc.body.querySelectorAll("*").forEach((node) => {
+    if (!allowed.has(node.tagName)) node.replaceWith(...node.childNodes);
+    else [...node.attributes].forEach((attr) => node.removeAttribute(attr.name));
+  });
+  return doc.body.innerHTML;
+}
+
 const state = {
   user: null,
   profile: null,
@@ -185,7 +195,7 @@ function renderSoal() {
   $("exam-kategori").textContent = soal.kategori || "—";
   $("exam-gambar").src = soal.gambar_url || "";
   $("exam-gambar").classList.toggle("hidden", !soal.gambar_url);
-  $("exam-pertanyaan").textContent = soal.pertanyaan;
+  $("exam-pertanyaan").innerHTML = richHtml(soal.pertanyaan);
 
   const dipilih = opsiTerpilih(soal.id);
   const multiple = soal.tipe_soal === "multiple";
@@ -205,7 +215,7 @@ function renderSoal() {
           aktif ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-600"
         }">${multiple && aktif ? "✓" : huruf}</span>
         <span class="min-w-0 break-words text-sm leading-relaxed ${aktif ? "text-indigo-900" : "text-slate-700"}">
-          ${esc(soal[OPSI_KEY[huruf]])}
+          ${richHtml(soal[OPSI_KEY[huruf]])}
         </span>
       </button>`;
   }).join("");
