@@ -26,11 +26,10 @@ Deno.serve(async (request) => {
     return out({ siswa: data || [] });
   }
 
-  if (!body.id) return out({ error: "ID siswa wajib diisi." }, 400);
-  const { data: siswa } = await admin.from("profiles").select("id,role,nama_lengkap,kelas_id").eq("id", body.id).maybeSingle();
-  if (!siswa || siswa.role !== "murid") return out({ error: "Siswa tidak ditemukan." }, 404);
-
   if (action === "update") {
+    if (!body.id) return out({ error: "ID siswa wajib diisi." }, 400);
+    const { data: siswa } = await admin.from("profiles").select("id,role,nama_lengkap,kelas_id").eq("id", body.id).maybeSingle();
+    if (!siswa || siswa.role !== "murid") return out({ error: "Siswa tidak ditemukan." }, 404);
     const nama = String(body.nama || "").trim();
     if (!nama) return out({ error: "Nama wajib diisi." }, 400);
     const update = await admin.from("profiles").update({ nama_lengkap: nama, kelas_id: body.kelas_id || null }).eq("id", body.id);
@@ -41,6 +40,9 @@ Deno.serve(async (request) => {
   }
 
   if (action === "reset_password") {
+    if (!body.id) return out({ error: "ID siswa wajib diisi." }, 400);
+    const { data: siswa } = await admin.from("profiles").select("id,role").eq("id", body.id).maybeSingle();
+    if (!siswa || siswa.role !== "murid") return out({ error: "Siswa tidak ditemukan." }, 404);
     const password = newPassword();
     const reset = await admin.auth.admin.updateUserById(body.id, { password });
     if (reset.error) return out({ error: reset.error.message }, 400);
@@ -65,6 +67,9 @@ Deno.serve(async (request) => {
   }
 
   if (action === "delete") {
+    if (!body.id) return out({ error: "ID siswa wajib diisi." }, 400);
+    const { data: siswa } = await admin.from("profiles").select("id,role").eq("id", body.id).maybeSingle();
+    if (!siswa || siswa.role !== "murid") return out({ error: "Siswa tidak ditemukan." }, 404);
     const deleted = await admin.auth.admin.deleteUser(body.id);
     if (deleted.error) return out({ error: deleted.error.message }, 400);
     return out({ ok: true });
