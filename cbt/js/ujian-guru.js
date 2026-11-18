@@ -31,6 +31,11 @@ const esc = (value) =>
     "'": "&#39;",
   })[ch]);
 
+const plainText = (value) => {
+  const doc = new DOMParser().parseFromString(String(value || ""), "text/html");
+  return (doc.body.textContent || "").replace(/\s+/g, " ").trim();
+};
+
 function initials(name) {
   return String(name || "?")
     .trim()
@@ -173,7 +178,7 @@ function soalTampil() {
 
   return state.bank.filter((item) => {
     const cocokKategori = !kategori || item.kategori === kategori;
-    const cocokKata = !keyword || item.pertanyaan.toLowerCase().includes(keyword);
+    const cocokKata = !keyword || plainText(item.pertanyaan).toLowerCase().includes(keyword);
     return cocokKategori && cocokKata;
   });
 }
@@ -227,7 +232,7 @@ function renderPicker() {
           <span class="mb-1 inline-block rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
             ${esc(item.kategori)}
           </span>
-          <span class="block text-xs leading-relaxed text-slate-700">${esc(item.pertanyaan)}</span>
+          <span class="block text-xs leading-relaxed text-slate-700">${esc(plainText(item.pertanyaan))}</span>
         </span>
       </label>`;
     })
