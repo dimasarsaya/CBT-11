@@ -10,6 +10,16 @@ const namaKelas = (row) => row.profiles?.kelas?.nama || "—";
 const namaMurid = (row) => row.profiles?.nama_lengkap || row.profiles?.nomor_induk || "—";
 const namaUjian = (row) => row.ujian?.judul || row.kategori || "Ujian lama";
 
+function richHtml(value) {
+  const doc = new DOMParser().parseFromString(String(value || ""), "text/html");
+  const allowed = new Set(["P", "BR", "STRONG", "B", "EM", "I", "U", "OL", "UL", "LI", "SUB", "SUP", "CODE", "SPAN"]);
+  doc.body.querySelectorAll("*").forEach((node) => {
+    if (!allowed.has(node.tagName)) node.replaceWith(...node.childNodes);
+    else [...node.attributes].forEach((attr) => node.removeAttribute(attr.name));
+  });
+  return doc.body.innerHTML;
+}
+
 function daftarJawaban(value) {
   return String(value || "").split(",").filter(Boolean);
 }
@@ -28,7 +38,20 @@ function detailSoal(row) {
   return `<div class="space-y-3">${rows.map((item, index) => {
     const soal = item.bank_soal;
     if (!soal) return "";
-    const murid = String(jawaban[String(soal.id)] || "");
+    const rawMurid = jawaban[String(soal.id)];
+    if (soal.tipe_soal === "benar_salah" && Array.isArray(soal.pernyataan)) {
+      const jawabanPernyataan = rawMurid && typeof rawMurid === "object" ? rawMurid : {};
+      const detail = soal.pernyataan.map((statement, statementIndex) => {
+        const answer = jawabanPernyataan[String(statementIndex)] || "";
+        const benarPernyataan = answer === statement.kunci;
+        const teksKunci = statement.kunci === "A" ? "Benar" : "Salah";
+        const teksJawabanMurid = answer ? (answer === "A" ? "Benar" : "Salah") : "Tidak dijawab";
+        const poin = benarPernyataan ? Number(statement.poin || 0) : 0;
+        return `<div class="grid grid-cols-[1fr_100px_100px_70px] items-center gap-2 border-t border-slate-100 px-2 py-2 text-xs"><span>${richHtml(statement.teks)}</span><span>${esc(teksJawabanMurid)}</span><span>${esc(teksKunci)}</span><span class="font-semibold ${benarPernyataan ? "text-emerald-700" : "text-rose-700"}">${poin}</span></div>`;
+      }).join("");
+      return `<div class="rounded-lg border border-slate-200 bg-white p-3"><p class="text-xs font-semibold text-slate-800">${index + 1}. ${richHtml(soal.pertanyaan)}</p><div class="mt-2 grid grid-cols-[1fr_100px_100px_70px] gap-2 bg-slate-50 px-2 py-2 text-[10px] font-semibold uppercase text-slate-500"><span>Pernyataan</span><span>Jawaban</span><span>Kunci</span><span>Poin</span></div>${detail}</div>`;
+    }
+    const murid = String(rawMurid || "");
     const kunci = String(soal.kunci_jawaban || "").replace(/\s/g, "");
     const benar = murid.replace(/\s/g, "") === kunci;
     const opsiBenar = daftarJawaban(kunci);
@@ -39,7 +62,7 @@ function detailSoal(row) {
     const sebagian = soal.tipe_soal === "multiple" && !benar && poin > 0;
     const status = benar ? "Benar" : sebagian ? "Sebagian benar" : "Salah";
     const warna = benar ? "emerald" : sebagian ? "amber" : "rose";
-    return `<div class="rounded-lg border border-${warna}-200 bg-${warna}-50/50 p-3"><div class="flex items-start justify-between gap-3"><p class="text-xs font-semibold text-slate-800">${index + 1}. ${esc(soal.pertanyaan)}</p><span class="shrink-0 rounded-full bg-${warna}-100 px-2 py-0.5 text-[10px] font-bold text-${warna}-700">${status}</span></div><p class="mt-2 text-xs text-slate-600"><strong>Jawaban murid:</strong> ${esc(teksJawaban(soal, murid))}</p><p class="mt-1 text-xs text-slate-600"><strong>Kunci:</strong> ${esc(teksJawaban(soal, kunci))}</p><p class="mt-1 text-[11px] font-semibold text-${warna}-700">Poin: ${poin}</p></div>`;
+    return `<div class="rounded-lg border border-${warna}-200 bg-${warna}-50/50 p-3"><div class="flex items-start justify-between gap-3"><p class="text-xs font-semibold text-slate-800">${index + 1}. ${richHtml(soal.pertanyaan)}</p><span class="shrink-0 rounded-full bg-${warna}-100 px-2 py-0.5 text-[10px] font-bold text-${warna}-700">${status}</span></div><p class="mt-2 text-xs text-slate-600"><strong>Jawaban murid:</strong> ${esc(teksJawaban(soal, murid))}</p><p class="mt-1 text-xs text-slate-600"><strong>Kunci:</strong> ${esc(teksJawaban(soal, kunci))}</p><p class="mt-1 text-[11px] font-semibold text-${warna}-700">Poin: ${poin}</p></div>`;
   }).join("")}</div>`;
 }
 
@@ -76,7 +99,7 @@ function render() {
 async function load() {
   const [hasil, relasi] = await Promise.all([
     db.from("hasil_ujian").select("id, ujian_id, id_murid, kategori, total_skor, jumlah_benar, jumlah_soal, waktu_submit, lewat_waktu, jawaban, profiles: id_murid ( nama_lengkap, nomor_induk, kelas:kelas_id ( nama ) ), ujian: ujian_id ( judul )").order("waktu_submit", { ascending: false }),
-    db.from("ujian_soal").select("ujian_id, soal_id, urutan, bank_soal:soal_id ( id, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, kunci_jawaban, tipe_soal, poin_a, poin_b, poin_c, poin_d )"),
+    db.from("ujian_soal").select("ujian_id, soal_id, urutan, bank_soal:soal_id ( id, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, kunci_jawaban, tipe_soal, poin_a, poin_b, poin_c, poin_d, pernyataan )"),
   ]);
   if (hasil.error) throw hasil.error;
   if (relasi.error) throw relasi.error;
