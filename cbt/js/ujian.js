@@ -220,6 +220,12 @@ function jawabanMultiple(value) {
   return String(value || "").split(",").filter(Boolean);
 }
 
+function soalTerjawab(soal) {
+  const jawaban = opsiTerpilih(soal.id);
+  if (soal.tipe_soal === "benar_salah") return jawaban && typeof jawaban === "object" ? Object.keys(jawaban).length > 0 : false;
+  return !!jawaban;
+}
+
 function renderSoal() {
   const sesi = state.sesi;
   const soal = soalAktif();
@@ -233,6 +239,10 @@ function renderSoal() {
   $("exam-pertanyaan").innerHTML = richHtml(soal.pertanyaan);
 
   const dipilih = opsiTerpilih(soal.id);
+  if (soal.tipe_soal === "benar_salah" && Array.isArray(soal.pernyataan) && soal.pernyataan.length) {
+    const jawaban = dipilih && typeof dipilih === "object" ? dipilih : {};
+    $("exam-opsi").innerHTML = `<div class="overflow-hidden rounded-xl border border-slate-200"><div class="grid grid-cols-[1fr_90px_90px] bg-slate-50 px-3 py-3 text-xs font-semibold text-slate-600"><span>Pernyataan</span><span class="text-center">Benar</span><span class="text-center">Salah</span></div>${soal.pernyataan.map((item, index) => `<div class="grid grid-cols-[1fr_90px_90px] items-center border-t border-slate-100 px-3 py-3 text-sm"><span class="pr-2 leading-relaxed">${richHtml(item.teks)}</span><button type="button" data-pernyataan="${index}" data-jawab="A" class="mx-auto grid h-7 w-7 place-items-center rounded-full border-2 ${jawaban[index] === "A" ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-400 bg-white"}">${jawaban[index] === "A" ? "✓" : ""}</button><button type="button" data-pernyataan="${index}" data-jawab="B" class="mx-auto grid h-7 w-7 place-items-center rounded-full border-2 ${jawaban[index] === "B" ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-400 bg-white"}">${jawaban[index] === "B" ? "✓" : ""}</button></div>`).join("")}</div>`;
+  } else {
   const multiple = soal.tipe_soal === "multiple";
   const hurufSoal = soal.tipe_soal === "benar_salah" ? ["A", "B"] : HURUF;
   const pilihanAktif = multiple ? jawabanMultiple(dipilih) : [dipilih];
@@ -254,8 +264,9 @@ function renderSoal() {
         </span>
       </button>`;
   }).join("");
+  }
 
-  const terisi = sesi.soal.filter((item) => opsiTerpilih(item.id)).length;
+  const terisi = sesi.soal.filter(soalTerjawab).length;
   $("status-jawab").textContent = `${terisi} dari ${sesi.soal.length} terjawab`;
   $("nav-ringkas").textContent = `${terisi}/${sesi.soal.length}`;
 
@@ -353,6 +364,12 @@ async function mulai(ujianId) {
     return;
   }
 
+  const detail = await db.rpc("ambil_pernyataan_ujian", { p_ujian_id: ujianId });
+  if (Array.isArray(detail.data)) {
+    const pernyataanMap = new Map(detail.data.map((item) => [String(item.soal_id), item.pernyataan]));
+    data.soal = (data.soal || []).map((item) => ({ ...item, pernyataan: pernyataanMap.get(String(item.id)) || [] }));
+  }
+
   // Mungkin murid sudah pernah mulai lalu menutup browser: lanjutkan jawaban lama.
   const jawaban = bacaCadangan(ujianId);
   const draftServer = await db.rpc("ambil_draft_jawaban", { p_ujian_id: ujianId });
@@ -389,7 +406,11 @@ $("exam-opsi").addEventListener("click", (event) => {
   if (!tombol || !state.sesi) return;
 
   const soal = soalAktif();
-  if (soal.tipe_soal === "multiple") {
+  if (soal.tipe_soal === "benar_salah" && tombol.dataset.pernyataan !== undefined) {
+    const jawaban = state.sesi.jawaban[String(soal.id)] && typeof state.sesi.jawaban[String(soal.id)] === "object" ? state.sesi.jawaban[String(soal.id)] : {};
+    jawaban[tombol.dataset.pernyataan] = tombol.dataset.jawab;
+    state.sesi.jawaban[String(soal.id)] = jawaban;
+  } else if (soal.tipe_soal === "multiple") {
     const pilihan = jawabanMultiple(state.sesi.jawaban[String(soal.id)]);
     const huruf = tombol.dataset.jawab;
     const index = pilihan.indexOf(huruf);

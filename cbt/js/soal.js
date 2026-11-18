@@ -16,6 +16,7 @@ const state = {
   hapusGambar: false,
   selectedIds: new Set(),
   importRows: [],
+  pernyataan: [],
 };
 
 const editors = {};
@@ -297,7 +298,7 @@ function renderBulkBar() {
 async function loadSoal() {
   const { data, error } = await db
     .from("bank_soal")
-    .select("id, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, kunci_jawaban, kategori, tipe_soal, poin_a, poin_b, poin_c, poin_d, gambar_url, gambar_path, created_at")
+    .select("id, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, kunci_jawaban, kategori, tipe_soal, poin_a, poin_b, poin_c, poin_d, pernyataan, gambar_url, gambar_path, created_at")
     .order("kategori", { ascending: true })
     .order("id", { ascending: false });
 
@@ -313,6 +314,7 @@ function resetForm() {
   state.editingId = null;
   $("form-soal").reset();
   EDITOR_FIELDS.forEach((field) => setEditorValue(field, ""));
+  state.pernyataan = [];
   $("kunci").value = "A";
   $("tipe_soal").value = "tunggal";
   ["poin_a", "poin_b", "poin_c", "poin_d"].forEach((id, i) => { $(id).value = i === 0 ? 1 : 0; });
@@ -344,6 +346,7 @@ function startEdit(id) {
   setEditorValue("opsi_c", item.opsi_c);
   setEditorValue("opsi_d", item.opsi_d);
   $("kunci").value = item.kunci_jawaban;
+  state.pernyataan = Array.isArray(item.pernyataan) ? item.pernyataan : [];
   state.gambarUrl = item.gambar_url || null;
   state.gambarPath = item.gambar_path || null;
   state.gambarBaru = null;
@@ -372,6 +375,8 @@ function updateKeyFields() {
   $("kunci").classList.toggle("hidden", tipe !== "tunggal");
   $("kunci-multiple").classList.toggle("hidden", tipe !== "multiple");
   $("kunci-benar-salah").classList.toggle("hidden", tipe !== "benar_salah");
+  $("opsi-section").classList.toggle("hidden", tipe === "benar_salah");
+  $("pernyataan-section").classList.toggle("hidden", tipe !== "benar_salah");
   ["c", "d"].forEach((letter) => {
     $("opsi-row-" + letter).classList.toggle("hidden", tipe === "benar_salah");
     $("poin-row-" + letter).classList.toggle("hidden", tipe === "benar_salah");
@@ -380,6 +385,8 @@ function updateKeyFields() {
     ? "Centang semua pilihan yang benar. Jawaban harus lengkap untuk mendapat poin."
     : tipe === "benar_salah" ? "A = Benar, B = Salah." : "Pilih satu jawaban yang benar.";
   if (tipe === "benar_salah") {
+    if (!state.pernyataan.length) state.pernyataan = [{ teks: "", kunci: "A", poin: 1 }];
+    renderPernyataan();
     setEditorValue("opsi_a", "Benar");
     setEditorValue("opsi_b", "Salah");
     setEditorValue("opsi_c", "—");
@@ -389,6 +396,15 @@ function updateKeyFields() {
     if (plainText(editorValue("opsi_d")) === "—") setEditorValue("opsi_d", "");
   }
 }
+
+function renderPernyataan() {
+  $("pernyataan-list").innerHTML = state.pernyataan.map((item, index) => `<div class="rounded-lg border border-slate-200 bg-slate-50 p-2"><div class="flex gap-2"><input data-pernyataan-text="${index}" value="${esc(item.teks || "")}" placeholder="Teks pernyataan ${index + 1}" class="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2 py-2 text-xs" /><button type="button" data-pernyataan-hapus="${index}" class="rounded-md px-2 text-xs font-bold text-rose-600">×</button></div><div class="mt-2 flex items-center gap-2 text-xs"><select data-pernyataan-kunci="${index}" class="rounded-md border border-slate-300 bg-white px-2 py-1.5"><option value="A" ${item.kunci === "A" ? "selected" : ""}>Benar</option><option value="B" ${item.kunci === "B" ? "selected" : ""}>Salah</option></select><label class="text-slate-500">Poin <input data-pernyataan-poin="${index}" type="number" min="0" step="0.01" value="${item.poin ?? 1}" class="ml-1 w-20 rounded-md border border-slate-300 px-2 py-1.5" /></label></div></div>`).join("");
+}
+
+$("btn-tambah-pernyataan").addEventListener("click", () => { state.pernyataan.push({ teks: "", kunci: "A", poin: 1 }); renderPernyataan(); });
+$("pernyataan-list").addEventListener("input", (event) => { const text = event.target.closest("input[data-pernyataan-text]"); const point = event.target.closest("input[data-pernyataan-poin]"); if (text) state.pernyataan[Number(text.dataset.pernyataanText)].teks = text.value; if (point) state.pernyataan[Number(point.dataset.pernyataanPoin)].poin = Number(point.value) || 0; });
+$("pernyataan-list").addEventListener("change", (event) => { const select = event.target.closest("select[data-pernyataan-kunci]"); if (select) state.pernyataan[Number(select.dataset.pernyataanKunci)].kunci = select.value; });
+$("pernyataan-list").addEventListener("click", (event) => { const button = event.target.closest("button[data-pernyataan-hapus]"); if (!button) return; state.pernyataan.splice(Number(button.dataset.pernyataanHapus), 1); renderPernyataan(); });
 
 async function uploadGambar(file) {
   const ext = file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
@@ -457,6 +473,7 @@ $("form-soal").addEventListener("submit", async (event) => {
     poin_b: Number($("poin_b").value) || 0,
     poin_c: Number($("poin_c").value) || 0,
     poin_d: Number($("poin_d").value) || 0,
+    pernyataan: $("tipe_soal").value === "benar_salah" ? state.pernyataan.map((item) => ({ teks: String(item.teks || "").trim(), kunci: item.kunci === "B" ? "B" : "A", poin: Number(item.poin) || 0 })) : [],
   };
 
   if (payload.tipe_soal === "benar_salah") {
@@ -466,8 +483,12 @@ $("form-soal").addEventListener("submit", async (event) => {
     payload.opsi_d = "—";
   }
 
-  const kosong = [payload.kategori, payload.pertanyaan, payload.opsi_a, payload.opsi_b, payload.opsi_c, payload.opsi_d].some((value) => !value);
+  const kosong = [payload.kategori, payload.pertanyaan].some((value) => !value) || (payload.tipe_soal !== "benar_salah" && [payload.opsi_a, payload.opsi_b, payload.opsi_c, payload.opsi_d].some((value) => !value));
   const poinTidakValid = [payload.poin_a, payload.poin_b, payload.poin_c, payload.poin_d].some((value) => value < 0);
+  if (payload.tipe_soal === "benar_salah" && (!payload.pernyataan.length || payload.pernyataan.some((item) => !item.teks || item.poin <= 0))) {
+    showError("Isi setiap pernyataan, kunci, dan poin lebih dari 0.");
+    return;
+  }
   if (kosong || !payload.kunci_jawaban || poinTidakValid) {
     showError("Semua kolom wajib diisi, termasuk kategori dan kunci jawaban.");
     return;
@@ -568,6 +589,7 @@ $("soal-list").addEventListener("click", async (event) => {
       poin_b: item.poin_b ?? 0,
       poin_c: item.poin_c ?? 0,
       poin_d: item.poin_d ?? 0,
+      pernyataan: item.pernyataan || [],
       created_by: state.user.id,
     };
     const { error } = await db.from("bank_soal").insert(salinan);
