@@ -31,6 +31,13 @@ function teksJawaban(soal, value) {
   return letters.map((letter) => `${letter} — ${labels[letter] || ""}`).join("; ");
 }
 
+function teksJawabanHtml(soal, value) {
+  const labels = { A: soal.opsi_a, B: soal.opsi_b, C: soal.opsi_c, D: soal.opsi_d };
+  const letters = daftarJawaban(value);
+  if (!letters.length) return "Tidak dijawab";
+  return letters.map((letter) => `<span class="inline-block">${esc(letter)} — ${richHtml(labels[letter] || "")}</span>`).join("; ");
+}
+
 function detailSoal(row) {
   if (!Array.isArray(row.soal_snapshot) || !row.soal_snapshot.length) return '<p class="text-xs text-amber-700">Snapshot soal tidak tersedia untuk hasil lama ini. Detail tidak ditampilkan agar tidak tertukar dengan versi bank soal terbaru.</p>';
   const rows = row.soal_snapshot.map((soal, index) => ({ urutan: index + 1, bank_soal: soal }));
@@ -63,7 +70,7 @@ function detailSoal(row) {
     const sebagian = soal.tipe_soal === "multiple" && !benar && poin > 0;
     const status = benar ? "Benar" : sebagian ? "Sebagian benar" : "Salah";
     const warna = benar ? "emerald" : sebagian ? "amber" : "rose";
-    return `<div class="rounded-lg border border-${warna}-200 bg-${warna}-50/50 p-3"><div class="flex items-start justify-between gap-3"><p class="text-xs font-semibold text-slate-800">${index + 1}. ${richHtml(soal.pertanyaan)}</p><span class="shrink-0 rounded-full bg-${warna}-100 px-2 py-0.5 text-[10px] font-bold text-${warna}-700">${status}</span></div><p class="mt-2 text-xs text-slate-600"><strong>Jawaban murid:</strong> ${esc(teksJawaban(soal, murid))}</p><p class="mt-1 text-xs text-slate-600"><strong>Kunci:</strong> ${esc(teksJawaban(soal, kunci))}</p><p class="mt-1 text-[11px] font-semibold text-${warna}-700">Poin: ${poin}</p></div>`;
+    return `<div class="rounded-lg border border-${warna}-200 bg-${warna}-50/50 p-3"><div class="flex items-start justify-between gap-3"><p class="text-xs font-semibold text-slate-800">${index + 1}. ${richHtml(soal.pertanyaan)}</p><span class="shrink-0 rounded-full bg-${warna}-100 px-2 py-0.5 text-[10px] font-bold text-${warna}-700">${status}</span></div><p class="mt-2 text-xs text-slate-600"><strong>Jawaban murid:</strong> ${teksJawabanHtml(soal, murid)}</p><p class="mt-1 text-xs text-slate-600"><strong>Kunci:</strong> ${teksJawabanHtml(soal, kunci)}</p><p class="mt-1 text-[11px] font-semibold text-${warna}-700">Poin: ${poin}</p></div>`;
   }).join("")}</div>`;
 }
 
