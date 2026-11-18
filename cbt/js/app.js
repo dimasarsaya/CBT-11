@@ -100,6 +100,9 @@ async function loadProfile(user) {
 //  Render
 // ------------------------------------------------------------
 const MENU = {
+  admin: [
+    { icon: "👥", title: "Kelola Siswa", desc: "Import, edit, reset password, dan hapus akun siswa.", href: "guru-siswa.html" },
+  ],
   guru: [
     {
       icon: "📚",
@@ -225,7 +228,7 @@ async function boot() {
 
   try {
     const profile = await loadProfile(user);
-    const role = profile.role === "guru" ? "guru" : "murid";
+    const role = ["admin", "guru"].includes(profile.role) ? profile.role : "murid";
     const name = profile.nama_lengkap || user.email;
     const kelas = profile.kelas && profile.kelas.nama;
 
@@ -239,21 +242,25 @@ async function boot() {
     $("user-initials").textContent = initials(name);
     $("greet-name").textContent = name.split(" ")[0];
     $("greet-sub").textContent =
-      role === "guru"
-        ? "Kelola bank soal dan pantau hasil ujian murid."
+      role === "admin"
+        ? "Kelola akun siswa dan administrasi CBT."
+        : role === "guru"
+          ? "Kelola bank soal dan pantau hasil ujian murid."
         : kelas
           ? `Kelas ${kelas} · siap mengerjakan ujian hari ini?`
           : "Siap mengerjakan ujian hari ini?";
-    $("role-text").textContent = role === "guru" ? "Guru" : "Murid";
+    $("role-text").textContent = role === "admin" ? "Administrator" : role === "guru" ? "Guru" : "Murid";
 
     $("role-badge").className =
       "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold " +
-      (role === "guru"
+      (role === "admin"
+        ? "bg-amber-100 text-amber-700"
+        : role === "guru"
         ? "bg-indigo-100 text-indigo-700"
         : "bg-emerald-100 text-emerald-700");
 
     $("role-badge").querySelector("span").className =
-      "h-1.5 w-1.5 rounded-full " + (role === "guru" ? "bg-indigo-500" : "bg-emerald-500");
+      "h-1.5 w-1.5 rounded-full " + (role === "admin" ? "bg-amber-500" : role === "guru" ? "bg-indigo-500" : "bg-emerald-500");
 
     renderMenu(role);
     renderStats(await loadStats(role));

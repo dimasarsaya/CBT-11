@@ -40,7 +40,7 @@ Deno.serve(async (request) => {
 
   const { data: profile, error: profileError } = await admin
     .from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (profileError || profile?.role !== "guru") return json({ error: "Hanya guru yang dapat mengimpor siswa." }, 403);
+  if (profileError || !["guru", "admin"].includes(profile?.role)) return json({ error: "Hanya guru atau admin yang dapat mengimpor siswa." }, 403);
 
   let body: { rows?: unknown[]; domain?: string };
   try { body = await request.json(); } catch { return json({ error: "Data upload tidak valid." }, 400); }
