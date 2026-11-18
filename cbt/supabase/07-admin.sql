@@ -25,6 +25,20 @@ $$;
 
 grant execute on function public.is_admin() to authenticated;
 
+-- Admin boleh menggunakan area baca/kelola guru bila diperlukan untuk
+-- administrasi dan statistik dashboard.
+create or replace function public.is_guru()
+returns boolean
+language sql stable security definer set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role in ('guru', 'admin')
+  );
+$$;
+
+grant execute on function public.is_guru() to anon, authenticated;
+
 -- Promosikan akun administrator yang sudah dibuat di Authentication.
 update public.profiles p
 set role = 'admin', updated_at = now()

@@ -184,6 +184,19 @@ function renderStats(stats) {
 }
 
 async function loadStats(role) {
+  if (role === "admin") {
+    const [murid, kelas, paket] = await Promise.all([
+      countRows("profiles", (q) => q.eq("role", "murid")),
+      countRows("kelas"),
+      countRows("ujian"),
+    ]);
+    return [
+      { label: "Siswa terdaftar", value: murid },
+      { label: "Kelas", value: kelas },
+      { label: "Paket ujian", value: paket },
+    ];
+  }
+
   if (role === "guru") {
     const [soal, hasil, murid] = await Promise.all([
       countRows("bank_soal"),
