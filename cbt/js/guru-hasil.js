@@ -32,7 +32,8 @@ function teksJawaban(soal, value) {
 }
 
 function detailSoal(row) {
-  const rows = state.relasiSoal.filter((item) => item.ujian_id === row.ujian_id).sort((a, b) => a.urutan - b.urutan);
+  if (!Array.isArray(row.soal_snapshot) || !row.soal_snapshot.length) return '<p class="text-xs text-amber-700">Snapshot soal tidak tersedia untuk hasil lama ini. Detail tidak ditampilkan agar tidak tertukar dengan versi bank soal terbaru.</p>';
+  const rows = row.soal_snapshot.map((soal, index) => ({ urutan: index + 1, bank_soal: soal }));
   if (!rows.length || !row.jawaban) return '<p class="text-xs text-slate-500">Detail soal tidak tersedia untuk hasil lama ini.</p>';
   const jawaban = row.jawaban || {};
   return `<div class="space-y-3">${rows.map((item, index) => {
@@ -98,7 +99,7 @@ function render() {
 
 async function load() {
   const [hasil, relasi] = await Promise.all([
-    db.from("hasil_ujian").select("id, ujian_id, id_murid, kategori, total_skor, jumlah_benar, jumlah_soal, waktu_submit, lewat_waktu, jawaban, profiles: id_murid ( nama_lengkap, nomor_induk, kelas:kelas_id ( nama ) ), ujian: ujian_id ( judul )").order("waktu_submit", { ascending: false }),
+    db.from("hasil_ujian").select("id, ujian_id, id_murid, kategori, total_skor, jumlah_benar, jumlah_soal, waktu_submit, lewat_waktu, jawaban, soal_snapshot, profiles: id_murid ( nama_lengkap, nomor_induk, kelas:kelas_id ( nama ) ), ujian: ujian_id ( judul )").order("waktu_submit", { ascending: false }),
     db.from("ujian_soal").select("ujian_id, soal_id, urutan, bank_soal:soal_id ( id, pertanyaan, opsi_a, opsi_b, opsi_c, opsi_d, kunci_jawaban, tipe_soal, poin_a, poin_b, poin_c, poin_d, pernyataan )"),
   ]);
   if (hasil.error) throw hasil.error;

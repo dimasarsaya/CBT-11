@@ -264,3 +264,6 @@ serta daftar bernomor/bullet pada pertanyaan dan pilihan jawaban.
 Untuk autosave jawaban, jalankan `supabase/08-autosave-jawaban.sql` setelah
 migrasi target kelas. Jawaban disimpan lokal dan disinkronkan ke server saat
 koneksi tersedia kembali.
+
+Untuk menjaga detail riwayat saat bank soal diedit, jalankan
+`supabase/10-snapshot-hasil.sql`. Snapshot berlaku untuk hasil ujian baru.
