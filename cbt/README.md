@@ -260,3 +260,7 @@ menghapus poin dari pilihan benar.
 
 Editor soal menggunakan Quill dan mendukung teks tebal, miring, garis bawah,
 serta daftar bernomor/bullet pada pertanyaan dan pilihan jawaban.
+
+Untuk autosave jawaban, jalankan `supabase/08-autosave-jawaban.sql` setelah
+migrasi target kelas. Jawaban disimpan lokal dan disinkronkan ke server saat
+koneksi tersedia kembali.

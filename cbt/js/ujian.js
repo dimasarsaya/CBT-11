@@ -27,6 +27,8 @@ const state = {
   profile: null,
   daftar: [],
   sesi: null, // { ujian, soal, jawaban, index, batas, timerId, submitting }
+  syncTimer: null,
+  syncDebounce: null,
 };
 
 // ------------------------------------------------------------
@@ -98,6 +100,39 @@ function bacaCadangan(ujianId) {
   } catch {
     return {};
   }
+}
+
+function setConnectionStatus(mode, message) {
+  const box = $("connection-status");
+  if (!box) return;
+  const styles = { online: ["bg-emerald-50", "text-emerald-700", "bg-emerald-500"], offline: ["bg-rose-50", "text-rose-700", "bg-rose-500"], sync: ["bg-amber-50", "text-amber-700", "bg-amber-500"] }[mode];
+  box.className = `mb-4 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold ${styles[0]} ${styles[1]}`;
+  box.innerHTML = `<span class="h-2 w-2 rounded-full ${styles[2]}"></span><span>${message}</span>`;
+}
+
+async function syncDraft() {
+  if (!state.sesi || state.sesi.submitting) return;
+  if (!navigator.onLine) { setConnectionStatus("offline", "Offline · jawaban tersimpan di perangkat"); return; }
+  setConnectionStatus("sync", "Menyinkronkan jawaban…");
+  const { error } = await db.rpc("simpan_draft_jawaban", { p_ujian_id: state.sesi.ujian.id, p_jawaban: state.sesi.jawaban });
+  setConnectionStatus(error ? "offline" : "online", error ? "Belum tersinkron · jawaban tetap tersimpan di perangkat" : "Online · jawaban tersinkron");
+}
+
+function mulaiAutosave() {
+  window.clearInterval(state.syncTimer);
+  state.syncTimer = window.setInterval(syncDraft, 10000);
+  syncDraft();
+}
+
+function hentikanAutosave() {
+  window.clearInterval(state.syncTimer);
+  window.clearTimeout(state.syncDebounce);
+  state.syncTimer = null;
+}
+
+function jadwalkanSync() {
+  window.clearTimeout(state.syncDebounce);
+  state.syncDebounce = window.setTimeout(syncDraft, 500);
 }
 
 // ------------------------------------------------------------
@@ -320,11 +355,13 @@ async function mulai(ujianId) {
 
   // Mungkin murid sudah pernah mulai lalu menutup browser: lanjutkan jawaban lama.
   const jawaban = bacaCadangan(ujianId);
+  const draftServer = await db.rpc("ambil_draft_jawaban", { p_ujian_id: ujianId });
+  const jawabanServer = draftServer.data && typeof draftServer.data === "object" ? draftServer.data : {};
 
   state.sesi = {
     ujian: data.ujian,
     soal: data.soal || [],
-    jawaban,
+    jawaban: Object.keys(jawaban).length ? { ...jawabanServer, ...jawaban } : jawabanServer,
     index: 0,
     batas: data.batas,
     timerId: null,
@@ -334,6 +371,7 @@ async function mulai(ujianId) {
   tampilkan("exam");
   renderSoal();
   jalankanTimer();
+  mulaiAutosave();
   window.scrollTo({ top: 0 });
 }
 
@@ -364,6 +402,7 @@ $("exam-opsi").addEventListener("click", (event) => {
     state.sesi.jawaban[String(soal.id)] = tombol.dataset.jawab;
   }
   simpanCadangan();
+  jadwalkanSync();
   renderSoal();
 });
 
@@ -408,6 +447,7 @@ async function kirim(otomatis) {
 
   sesi.submitting = true;
   hentikanTimer();
+  hentikanAutosave();
 
   const button = $("btn-submit");
   button.disabled = true;
@@ -468,6 +508,9 @@ window.addEventListener("beforeunload", (event) => {
     event.returnValue = "";
   }
 });
+
+window.addEventListener("online", () => { if (state.sesi) syncDraft(); });
+window.addEventListener("offline", () => { if (state.sesi) setConnectionStatus("offline", "Offline · jawaban tersimpan di perangkat"); });
 
 async function boot() {
   const {
