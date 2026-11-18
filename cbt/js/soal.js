@@ -375,6 +375,8 @@ function updateKeyFields() {
   $("kunci").classList.toggle("hidden", tipe !== "tunggal");
   $("kunci-multiple").classList.toggle("hidden", tipe !== "multiple");
   $("kunci-benar-salah").classList.toggle("hidden", tipe !== "benar_salah");
+  $("kunci-section").classList.toggle("hidden", tipe === "benar_salah");
+  $("poin-section").classList.toggle("hidden", tipe === "benar_salah");
   $("opsi-section").classList.toggle("hidden", tipe === "benar_salah");
   $("pernyataan-section").classList.toggle("hidden", tipe !== "benar_salah");
   ["c", "d"].forEach((letter) => {
@@ -481,6 +483,11 @@ $("form-soal").addEventListener("submit", async (event) => {
     payload.opsi_b = "Salah";
     payload.opsi_c = "—";
     payload.opsi_d = "—";
+    payload.kunci_jawaban = "A";
+    payload.poin_a = payload.pernyataan.reduce((total, item) => total + item.poin, 0);
+    payload.poin_b = 0;
+    payload.poin_c = 0;
+    payload.poin_d = 0;
   }
 
   const kosong = [payload.kategori, payload.pertanyaan].some((value) => !value) || (payload.tipe_soal !== "benar_salah" && [payload.opsi_a, payload.opsi_b, payload.opsi_c, payload.opsi_d].some((value) => !value));
