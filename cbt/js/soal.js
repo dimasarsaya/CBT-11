@@ -203,6 +203,12 @@ function opsiRow(letter, text, kunci) {
     </div>`;
 }
 
+function pernyataanPreview(item) {
+  const rows = Array.isArray(item.pernyataan) ? item.pernyataan : [];
+  if (!rows.length) return '<p class="col-span-full text-xs text-amber-600">Belum ada pernyataan. Klik Edit untuk menambahkannya.</p>';
+  return `<div class="col-span-full overflow-hidden rounded-lg border border-slate-200"><div class="grid grid-cols-[1fr_80px_80px] bg-slate-50 px-2 py-2 text-[11px] font-semibold text-slate-500"><span>Pernyataan</span><span class="text-center">Benar</span><span class="text-center">Salah</span></div>${rows.map((row) => `<div class="grid grid-cols-[1fr_80px_80px] items-center border-t border-slate-100 px-2 py-2 text-xs"><span>${richHtml(row.teks)}</span><span class="text-center font-bold ${row.kunci === "A" ? "text-emerald-600" : "text-slate-300"}">${row.kunci === "A" ? "✓" : "—"}</span><span class="text-center font-bold ${row.kunci === "B" ? "text-emerald-600" : "text-slate-300"}">${row.kunci === "B" ? "✓" : "—"}</span></div>`).join("")}<p class="px-2 py-1.5 text-[10px] text-slate-400">Poin dihitung per pernyataan</p></div>`;
+}
+
 function renderList() {
   const keyword = $("search").value.trim().toLowerCase();
   const kategori = $("filter-kategori").value;
@@ -258,13 +264,9 @@ function renderList() {
         <div class="mt-2.5 text-sm font-medium leading-relaxed text-slate-900">${richHtml(item.pertanyaan)}</div>
         ${item.gambar_url ? `<img src="${esc(item.gambar_url)}" alt="Gambar soal" class="mt-3 max-h-56 rounded-lg border border-slate-200 object-contain" />` : ""}
 
-        <div class="mt-3 grid gap-1.5 sm:grid-cols-2">
-           ${opsiRow("A", item.opsi_a, item.kunci_jawaban)}
-           ${opsiRow("B", item.opsi_b, item.kunci_jawaban)}
-           ${item.tipe_soal === "benar_salah" ? "" : opsiRow("C", item.opsi_c, item.kunci_jawaban)}
-           ${item.tipe_soal === "benar_salah" ? "" : opsiRow("D", item.opsi_d, item.kunci_jawaban)}
-           <p class="col-span-full text-[10px] text-slate-400">${esc(item.tipe_soal === "multiple" ? "Multiple answer" : item.tipe_soal === "benar_salah" ? "Benar / Salah" : "Pilihan tunggal")} · poin: A ${item.poin_a ?? 0}, B ${item.poin_b ?? 0}, C ${item.poin_c ?? 0}, D ${item.poin_d ?? 0}</p>
-        </div>
+         <div class="mt-3 grid gap-1.5 sm:grid-cols-2">
+            ${item.tipe_soal === "benar_salah" ? pernyataanPreview(item) : `${opsiRow("A", item.opsi_a, item.kunci_jawaban)}${opsiRow("B", item.opsi_b, item.kunci_jawaban)}${opsiRow("C", item.opsi_c, item.kunci_jawaban)}${opsiRow("D", item.opsi_d, item.kunci_jawaban)}<p class="col-span-full text-[10px] text-slate-400">${esc(item.tipe_soal === "multiple" ? "Multiple answer" : "Pilihan tunggal")} · poin: A ${item.poin_a ?? 0}, B ${item.poin_b ?? 0}, C ${item.poin_c ?? 0}, D ${item.poin_d ?? 0}</p>`}
+         </div>
 
         <div class="mt-3 flex items-center justify-end gap-1.5 border-t border-slate-100 pt-3">
            <button type="button" data-action="edit" data-id="${item.id}"
