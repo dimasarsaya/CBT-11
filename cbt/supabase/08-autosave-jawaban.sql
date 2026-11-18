@@ -29,7 +29,7 @@ $$;
 
 create or replace function public.ambil_draft_jawaban(p_ujian_id bigint)
 returns jsonb
-language plpgsql
+language sql
 stable
 security definer
 set search_path = public
