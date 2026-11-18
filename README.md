@@ -47,6 +47,7 @@ Jalankan file SQL di Supabase SQL Editor sesuai urutan:
 4. `cbt/supabase/04_tipe-soal.sql`
 5. `cbt/supabase/05_gambar-soal.sql`
 6. `cbt/supabase/06-target-kelas.sql`
+7. `cbt/supabase/07-admin.sql`
 
 ## Deploy lokal di PC
 
