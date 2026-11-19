@@ -29,6 +29,7 @@ const state = {
   sesi: null, // { ujian, soal, jawaban, index, batas, timerId, submitting }
   syncTimer: null,
   syncDebounce: null,
+  heartbeatTimer: null,
 };
 
 // ------------------------------------------------------------
@@ -122,12 +123,22 @@ function mulaiAutosave() {
   window.clearInterval(state.syncTimer);
   state.syncTimer = window.setInterval(syncDraft, 10000);
   syncDraft();
+  heartbeat();
+  window.clearInterval(state.heartbeatTimer);
+  state.heartbeatTimer = window.setInterval(heartbeat, 20000);
 }
 
 function hentikanAutosave() {
   window.clearInterval(state.syncTimer);
   window.clearTimeout(state.syncDebounce);
   state.syncTimer = null;
+  window.clearInterval(state.heartbeatTimer);
+  state.heartbeatTimer = null;
+}
+
+function heartbeat() {
+  if (!state.sesi || !navigator.onLine) return;
+  db.rpc("heartbeat_ujian", { p_ujian_id: state.sesi.ujian.id });
 }
 
 function jadwalkanSync() {
