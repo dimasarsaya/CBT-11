@@ -243,6 +243,7 @@ async function boot() {
   try {
     const profile = await loadProfile(user);
     const role = ["admin", "guru"].includes(profile.role) ? profile.role : "murid";
+    $("status-aplikasi").classList.toggle("hidden", role === "admin");
     const name = profile.nama_lengkap || user.email;
     const kelas = profile.kelas && profile.kelas.nama;
 
