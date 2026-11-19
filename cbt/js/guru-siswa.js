@@ -66,6 +66,7 @@ function renderSiswa() {
 function renderKelasFilter() {
   $("siswa-kelas").innerHTML = '<option value="">Semua kelas</option>' + state.kelas.map((kelas) => `<option value="${esc(kelas.nama)}">${esc(kelas.nama)}</option>`).join("");
   $("reset-kelas").innerHTML = '<option value="">Semua siswa</option>' + state.kelas.map((kelas) => `<option value="${kelas.id}">${esc(kelas.nama)}</option>`).join("");
+  $("hapus-kelas").innerHTML = '<option value="">Pilih kelas</option>' + state.kelas.map((kelas) => `<option value="${kelas.id}">${esc(kelas.nama)}</option>`).join("");
 }
 
 async function loadSiswa() {
@@ -145,6 +146,22 @@ $("btn-reset-semua").addEventListener("click", async () => {
     $("result-section").classList.remove("hidden"); alertBox(`Reset selesai untuk ${state.hasil.length} siswa. Segera unduh daftar password baru.`, true);
   } catch (error) { alertBox(error.message); }
   button.disabled = false; button.textContent = "Reset password";
+});
+
+$("btn-hapus-massal").addEventListener("click", async () => {
+  const kelasId = $("hapus-kelas").value;
+  const kelasNama = $("hapus-kelas").selectedOptions[0]?.textContent || "";
+  if (!kelasId) { alertBox("Pilih kelas terlebih dahulu."); return; }
+  const jumlah = state.siswa.filter((row) => String(row.kelas_id) === String(kelasId)).length;
+  if (!confirm(`PERINGATAN! Hapus ${jumlah} siswa kelas ${kelasNama}?\n\nAkun login dan profil akan dihapus permanen.`)) return;
+  const button = $("btn-hapus-massal"); button.disabled = true; button.textContent = "Menghapus…";
+  try {
+    const result = await callManage({ action: "delete_by_class", kelas_id: Number(kelasId) });
+    state.hasil = result.hasil || [];
+    $("result").innerHTML = state.hasil.map((r) => `<tr><td class="px-3 py-2">${esc(r.NIS)}</td><td class="px-3 py-2">${esc(r.Nama)}</td><td class="px-3 py-2">${esc(r.Kelas)}</td><td class="px-3 py-2 font-mono text-xs">—</td><td class="px-3 py-2 text-xs">${esc(r.Status)}</td></tr>`).join("");
+    $("result-section").classList.remove("hidden"); alertBox(`Penghapusan kelas ${kelasNama} selesai.`, true); await loadSiswa();
+  } catch (error) { alertBox(error.message); }
+  button.disabled = false; button.textContent = "Hapus satu kelas";
 });
 
 async function boot() {

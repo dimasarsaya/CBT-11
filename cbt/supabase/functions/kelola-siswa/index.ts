@@ -75,5 +75,20 @@ Deno.serve(async (request) => {
     return out({ ok: true });
   }
 
+  if (action === "delete_by_class") {
+    if (guru?.role !== "admin") return out({ error: "Hanya administrator yang dapat menghapus siswa secara massal." }, 403);
+    const kelasId = body.kelas_id ? Number(body.kelas_id) : null;
+    if (!kelasId) return out({ error: "Pilih kelas terlebih dahulu." }, 400);
+    const { data: siswaRows, error: siswaError } = await admin.from("profiles").select("id,nama_lengkap,nomor_induk,kelas_id,kelas:kelas_id(nama)").eq("role", "murid").eq("kelas_id", kelasId).order("nomor_induk");
+    if (siswaError) return out({ error: siswaError.message }, 500);
+    if (!siswaRows?.length) return out({ error: "Tidak ada siswa pada kelas tersebut." }, 400);
+    const hasil = [];
+    for (const row of siswaRows) {
+      const deleted = await admin.auth.admin.deleteUser(row.id);
+      hasil.push({ NIS: row.nomor_induk, Nama: row.nama_lengkap, Kelas: row.kelas?.nama || "", Password: "", Status: deleted.error ? `GAGAL: ${deleted.error.message}` : "TERHAPUS" });
+    }
+    return out({ hasil });
+  }
+
   return out({ error: "Aksi tidak dikenal." }, 400);
 });
