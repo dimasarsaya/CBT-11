@@ -1,6 +1,6 @@
 const db = window.CBT.db;
 const $ = (id) => document.getElementById(id);
-const state = { rows: [], hasil: [], page: 0, siswa: [], siswaPage: 0, kelas: [] };
+const state = { rows: [], hasil: [], page: 0, siswa: [], siswaPage: 0, kelas: [], importKelas: "", step: 1 };
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function alertBox(message, ok = false) {
@@ -23,16 +23,33 @@ function readFile(file) {
 }
 
 function renderPreview() {
+  const visibleRows = state.rows.filter((row) => !state.importKelas || String(row.Kelas ?? row.kelas).trim() === state.importKelas);
   const perPage = 100;
-  const totalPage = Math.max(1, Math.ceil(state.rows.length / perPage));
+  const totalPage = Math.max(1, Math.ceil(visibleRows.length / perPage));
   state.page = Math.min(state.page, totalPage - 1);
   const start = state.page * perPage;
-  $("preview-count").textContent = `${state.rows.length} baris terbaca · menampilkan ${state.rows.length ? start + 1 : 0}–${Math.min(start + perPage, state.rows.length)}`;
-  $("preview").innerHTML = state.rows.slice(start, start + perPage).map((row) => `<tr><td class="px-3 py-2">${esc(row.NIS ?? row.nis)}</td><td class="px-3 py-2">${esc(row.Nama ?? row.nama)}</td><td class="px-3 py-2">${esc(row.Kelas ?? row.kelas)}</td><td class="px-3 py-2 text-xs text-slate-500">Siap diperiksa server</td></tr>`).join("");
-  $("preview-page").textContent = `Halaman ${state.rows.length ? state.page + 1 : 0} dari ${state.rows.length ? totalPage : 0}`;
+  $("preview-count").textContent = `${visibleRows.length} dari ${state.rows.length} baris · menampilkan ${visibleRows.length ? start + 1 : 0}–${Math.min(start + perPage, visibleRows.length)}`;
+  $("preview").innerHTML = visibleRows.slice(start, start + perPage).map((row) => `<tr><td class="px-3 py-2">${esc(row.NIS ?? row.nis)}</td><td class="px-3 py-2">${esc(row.Nama ?? row.nama)}</td><td class="px-3 py-2">${esc(row.Kelas ?? row.kelas)}</td><td class="px-3 py-2 text-xs text-slate-500">Siap diperiksa server</td></tr>`).join("");
+  $("preview-page").textContent = `Halaman ${visibleRows.length ? state.page + 1 : 0} dari ${visibleRows.length ? totalPage : 0}`;
   $("btn-prev-preview").disabled = state.page === 0;
-  $("btn-next-preview").disabled = state.page >= totalPage - 1 || !state.rows.length;
+  $("btn-next-preview").disabled = state.page >= totalPage - 1 || !visibleRows.length;
   $("btn-import").disabled = !state.rows.length;
+}
+
+function showStep(step) {
+  state.step = step;
+  $("step-upload").classList.toggle("hidden", step !== 1);
+  $("step-preview").classList.toggle("hidden", step !== 2);
+  $("result-section").classList.toggle("hidden", step !== 3);
+  document.querySelectorAll("[data-step-label]").forEach((item) => {
+    const active = Number(item.dataset.stepLabel) === step;
+    item.className = `rounded-lg px-3 py-2 ${active ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-500"}`;
+  });
+}
+
+function renderImportKelas() {
+  const kelas = [...new Set(state.rows.map((row) => String(row.Kelas ?? row.kelas).trim()).filter(Boolean))].sort();
+  $("import-filter-kelas").innerHTML = '<option value="">Semua kelas</option>' + kelas.map((nama) => `<option value="${esc(nama)}">${esc(nama)}</option>`).join("");
 }
 
 function csv(rows) {
@@ -78,12 +95,13 @@ async function loadSiswa() {
 $("file").addEventListener("change", async () => {
   const file = $("file").files[0]; if (!file) return;
   $("file-name").textContent = file.name;
-  try { state.rows = await readFile(file); state.page = 0; renderPreview(); alertBox("File berhasil dibaca. Periksa pratinjau, lalu klik Buat akun siswa.", true); }
+  try { state.rows = await readFile(file); state.page = 0; state.importKelas = ""; renderImportKelas(); renderPreview(); showStep(2); alertBox("File berhasil dibaca. Periksa pratinjau, lalu klik Buat akun siswa.", true); }
   catch (error) { state.rows = []; renderPreview(); alertBox(error.message); }
 });
 
 $("btn-prev-preview").addEventListener("click", () => { if (state.page > 0) { state.page -= 1; renderPreview(); } });
 $("btn-next-preview").addEventListener("click", () => { if ((state.page + 1) * 100 < state.rows.length) { state.page += 1; renderPreview(); } });
+$("import-filter-kelas").addEventListener("change", () => { state.importKelas = $("import-filter-kelas").value; state.page = 0; renderPreview(); });
 
 $("btn-template").addEventListener("click", () => {
   const blob = new Blob(["NIS,Nama,Kelas\n9900001,Dimas Pratama,7.1\n9900002,Siti Nurhaliza,7.1\n"], { type: "text/csv;charset=utf-8" });
@@ -100,12 +118,13 @@ $("btn-import").addEventListener("click", async () => {
     if (!response.ok) throw new Error(body.error || "Import gagal.");
     state.hasil = body.hasil || [];
     $("result").innerHTML = state.hasil.map((r) => `<tr><td class="px-3 py-2">${esc(r.NIS)}</td><td class="px-3 py-2">${esc(r.Nama)}</td><td class="px-3 py-2">${esc(r.Kelas)}</td><td class="px-3 py-2 font-mono text-xs">${esc(r.Password || "—")}</td><td class="px-3 py-2 text-xs">${esc(r.Status)}</td></tr>`).join("");
-    $("result-section").classList.remove("hidden"); alertBox("Import selesai. Simpan daftar akun sebelum menutup halaman.", true);
+    showStep(3); alertBox("Import selesai. Simpan daftar akun sebelum menutup halaman.", true);
   } catch (error) { alertBox(error.message); }
   button.disabled = false; button.textContent = "Buat akun siswa";
 });
 
 $("btn-download").addEventListener("click", () => { const blob = new Blob(["\ufeff" + csv(state.hasil)], { type: "text/csv;charset=utf-8" }); const link = document.createElement("a"); link.href = URL.createObjectURL(blob); link.download = `akun-siswa-${new Date().toISOString().slice(0, 10)}.csv`; link.click(); URL.revokeObjectURL(link.href); });
+$("btn-import-baru").addEventListener("click", () => { state.rows = []; state.hasil = []; $("file").value = ""; $("file-name").textContent = "Belum ada file dipilih"; showStep(1); });
 
 $("btn-load-siswa").addEventListener("click", async () => { try { await loadSiswa(); alertBox("Daftar siswa berhasil dimuat.", true); } catch (error) { alertBox(error.message); } });
 $("siswa-search").addEventListener("input", () => { state.siswaPage = 0; renderSiswa(); });
