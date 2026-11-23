@@ -68,6 +68,14 @@ async function callManage(body) {
 function renderSiswa() {
   const search = $("siswa-search").value.trim().toLowerCase();
   const kelas = $("siswa-kelas").value;
+  if (kelas === "__none") {
+    $("siswa-count").textContent = "Pilih kelas atau Semua kelas untuk menampilkan siswa";
+    $("siswa-list").innerHTML = '<tr><td colspan="4" class="px-3 py-8 text-center text-xs text-slate-400">Belum ada kelas yang dipilih.</td></tr>';
+    $("siswa-page").textContent = "-";
+    $("btn-prev-siswa").disabled = true;
+    $("btn-next-siswa").disabled = true;
+    return;
+  }
   const rows = state.siswa.filter((row) => (!kelas || row.kelas?.nama === kelas) && `${row.nomor_induk || ""} ${row.nama_lengkap || ""}`.toLowerCase().includes(search));
   const perPage = 100;
   const totalPage = Math.max(1, Math.ceil(rows.length / perPage));
@@ -81,7 +89,7 @@ function renderSiswa() {
 }
 
 function renderKelasFilter() {
-  $("siswa-kelas").innerHTML = '<option value="">Semua kelas</option>' + state.kelas.map((kelas) => `<option value="${esc(kelas.nama)}">${esc(kelas.nama)}</option>`).join("");
+  $("siswa-kelas").innerHTML = '<option value="__none">Pilih kelas...</option><option value="">Semua kelas</option>' + state.kelas.map((kelas) => `<option value="${esc(kelas.nama)}">${esc(kelas.nama)}</option>`).join("");
   $("reset-kelas").innerHTML = '<option value="">Semua siswa</option>' + state.kelas.map((kelas) => `<option value="${kelas.id}">${esc(kelas.nama)}</option>`).join("");
   $("hapus-kelas").innerHTML = '<option value="">Pilih kelas</option>' + state.kelas.map((kelas) => `<option value="${kelas.id}">${esc(kelas.nama)}</option>`).join("");
 }
