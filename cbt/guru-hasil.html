@@ -1,22 +1,22 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id" class="h-full">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hasil Ujian • CBT Sekolah</title>
+  <title>Hasil Ujian вЂў CBT SMPN 11 Depok</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="min-h-full bg-slate-100 font-sans text-slate-800 antialiased">
   <div id="boot" class="grid min-h-screen place-items-center">
-    <div class="text-center"><div class="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-indigo-600"></div><p class="mt-3 text-sm text-slate-500">Memuat…</p></div>
+    <div class="text-center"><div class="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-indigo-600"></div><p class="mt-3 text-sm text-slate-500">MemuatвЂ¦</p></div>
   </div>
 
   <div id="app" class="hidden min-h-screen flex-col">
     <header class="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur">
       <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3">
-        <div class="flex items-center gap-3"><a href="app.html" class="grid h-9 w-9 place-items-center rounded-xl bg-indigo-600 text-sm font-bold text-white">C</a><div class="leading-tight"><a href="app.html" class="text-sm font-semibold text-slate-900">CBT Sekolah</a><p class="text-xs text-slate-500">Hasil Ujian</p></div></div>
-        <div class="flex items-center gap-3"><div class="hidden text-right sm:block"><p id="user-name" class="text-sm font-semibold text-slate-900">—</p><p class="text-xs text-slate-500">Guru</p></div><div id="user-initials" class="grid h-9 w-9 place-items-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">—</div><button id="logout" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">Keluar</button></div>
+        <div class="flex items-center gap-3"><a href="app.html" class="grid h-9 w-9 place-items-center rounded-xl bg-indigo-600 text-sm font-bold text-white">C</a><div class="leading-tight"><a href="app.html" class="text-sm font-semibold text-slate-900">CBT SMPN 11 Depok</a><p class="text-xs text-slate-500">Hasil Ujian</p></div></div>
+        <div class="flex items-center gap-3"><div class="hidden text-right sm:block"><p id="user-name" class="text-sm font-semibold text-slate-900">вЂ”</p><p class="text-xs text-slate-500">Guru</p></div><div id="user-initials" class="grid h-9 w-9 place-items-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">вЂ”</div><button id="logout" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600">Keluar</button></div>
       </div>
     </header>
 
@@ -24,12 +24,13 @@
       <div class="flex flex-wrap items-end justify-between gap-3"><div><nav class="text-xs text-slate-500"><a href="app.html" class="hover:text-indigo-600">Dashboard</a><span class="mx-1">/</span><span class="text-slate-700">Hasil Ujian</span></nav><h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900">Rekap Hasil Ujian</h1><p class="mt-1 text-sm text-slate-500">Pantau nilai murid berdasarkan paket dan kelas.</p></div><div class="flex gap-2"><a href="guru-ujian.html" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-600">Paket Ujian</a><button id="btn-export" class="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white">Ekspor CSV</button></div></div>
       <div id="alert-error" class="mt-6 hidden rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700"></div>
 
-      <section class="mt-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><div class="grid gap-3 md:grid-cols-4"><select id="filter-ujian" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">Semua paket ujian</option></select><select id="filter-kelas" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">Semua kelas</option></select><input id="filter-cari" type="search" placeholder="Cari NIS atau nama…" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" /><button id="btn-refresh" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-600">Muat ulang</button></div></section>
+      <section class="mt-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><div class="grid gap-3 md:grid-cols-4"><select id="filter-ujian" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">Semua paket ujian</option></select><select id="filter-kelas" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="">Semua kelas</option></select><input id="filter-cari" type="search" placeholder="Cari NIS atau namaвЂ¦" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" /><button id="btn-refresh" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-600">Muat ulang</button></div></section>
 
-      <section class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"><div class="flex items-center justify-between border-b border-slate-100 px-4 py-3"><p id="count" class="text-sm font-semibold text-slate-700">—</p><p id="average" class="text-xs text-slate-500">Rata-rata: —</p></div><div class="overflow-x-auto"><table class="w-full min-w-[950px] text-left text-sm"><thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-4 py-3">Murid</th><th class="px-4 py-3">Kelas</th><th class="px-4 py-3">Paket</th><th class="px-4 py-3">Benar</th><th class="px-4 py-3">Nilai</th><th class="px-4 py-3">Waktu submit</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Detail</th></tr></thead><tbody id="hasil-list" class="divide-y divide-slate-100"></tbody></table></div><div id="empty" class="hidden p-10 text-center"><p class="text-3xl">📊</p><p class="mt-3 text-sm font-semibold text-slate-700">Belum ada hasil</p><p class="mt-1 text-xs text-slate-500">Hasil akan muncul setelah murid mengumpulkan ujian.</p></div></section>
+      <section class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"><div class="flex items-center justify-between border-b border-slate-100 px-4 py-3"><p id="count" class="text-sm font-semibold text-slate-700">вЂ”</p><p id="average" class="text-xs text-slate-500">Rata-rata: вЂ”</p></div><div class="overflow-x-auto"><table class="w-full min-w-[950px] text-left text-sm"><thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-4 py-3">Murid</th><th class="px-4 py-3">Kelas</th><th class="px-4 py-3">Paket</th><th class="px-4 py-3">Benar</th><th class="px-4 py-3">Nilai</th><th class="px-4 py-3">Waktu submit</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Detail</th></tr></thead><tbody id="hasil-list" class="divide-y divide-slate-100"></tbody></table></div><div id="empty" class="hidden p-10 text-center"><p class="text-3xl">рџ“Љ</p><p class="mt-3 text-sm font-semibold text-slate-700">Belum ada hasil</p><p class="mt-1 text-xs text-slate-500">Hasil akan muncul setelah murid mengumpulkan ujian.</p></div></section>
     </main>
-    <footer class="border-t border-slate-200 bg-white py-4"><p class="text-center text-xs text-slate-400">&copy; <span id="year"></span> CBT Sekolah</p></footer>
+    <footer class="border-t border-slate-200 bg-white py-4"><p class="text-center text-xs text-slate-400">&copy; <span id="year"></span> CBT SMPN 11 Depok</p></footer>
   </div>
   <script src="js/config.js"></script><script src="js/guru-hasil.js"></script>
 </body>
 </html>
+
