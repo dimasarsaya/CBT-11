@@ -67,7 +67,7 @@
         </div>
 
         <h2 class="text-2xl font-bold tracking-tight text-slate-900">Selamat datang</h2>
-        <p class="mt-1 text-sm text-slate-500">Masuk atau buat akun untuk mulai.</p>
+        <p class="mt-1 text-sm text-slate-500">Masuk menggunakan akun yang telah diberikan sekolah.</p>
 
         <!-- Peringatan konfigurasi -->
         <div id="alert-config" class="mt-6 hidden rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
@@ -79,18 +79,6 @@
         <div id="alert-error" class="mt-6 hidden rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" role="alert"></div>
         <div id="alert-success" class="mt-6 hidden rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800" role="status"></div>
 
-        <!-- Tab -->
-        <div class="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-slate-200/70 p-1">
-          <button id="tab-login" type="button"
-            class="rounded-lg px-4 py-2 text-sm font-semibold transition">
-            Masuk
-          </button>
-          <button id="tab-signup" type="button"
-            class="rounded-lg px-4 py-2 text-sm font-semibold transition">
-            Daftar
-          </button>
-        </div>
-
         <!-- ---------- Form: Masuk ---------- -->
         <form id="form-login" class="mt-6 space-y-4" novalidate>
           <div>
@@ -99,7 +87,7 @@
               placeholder="2210045"
               class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm shadow-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15" />
             <p class="mt-1 text-xs text-slate-400">
-              Siswa: masukkan NIS. Guru: masukkan email.
+              Siswa: masukkan NIS. Guru / Admin: masukkan email.
             </p>
           </div>
 
@@ -113,58 +101,6 @@
           <button type="submit"
             class="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-60">
             Masuk
-          </button>
-        </form>
-
-        <!-- ---------- Form: Daftar ---------- -->
-        <form id="form-signup" class="mt-6 hidden space-y-4" novalidate>
-          <div>
-            <label for="signup-name" class="mb-1.5 block text-sm font-medium text-slate-700">Nama lengkap</label>
-            <input id="signup-name" name="nama_lengkap" type="text" autocomplete="name" required
-              placeholder="Budi Santoso"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm shadow-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15" />
-          </div>
-
-          <div>
-            <label for="signup-nis" class="mb-1.5 block text-sm font-medium text-slate-700">
-              NIS / NIP <span class="font-normal text-slate-400">(opsional)</span>
-            </label>
-            <input id="signup-nis" name="nomor_induk" type="text" inputmode="numeric" autocomplete="off"
-              placeholder="2210045"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm shadow-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15" />
-          </div>
-
-          <div>
-            <label for="signup-kelas" class="mb-1.5 block text-sm font-medium text-slate-700">Kelas</label>
-            <select id="signup-kelas" name="kelas_id" required disabled
-              class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm shadow-sm outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 disabled:cursor-wait disabled:bg-slate-50 disabled:text-slate-400">
-              <option value="">Memuat daftar kelas…</option>
-            </select>
-            <p id="kelas-hint" class="mt-1 text-xs text-slate-400">Pilih kelas Anda saat ini.</p>
-          </div>
-
-          <div>
-            <label for="signup-email" class="mb-1.5 block text-sm font-medium text-slate-700">Email</label>
-            <input id="signup-email" name="email" type="email" autocomplete="email" required
-              placeholder="nama@sekolah.sch.id"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm shadow-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15" />
-          </div>
-
-          <div>
-            <label for="signup-password" class="mb-1.5 block text-sm font-medium text-slate-700">Password</label>
-            <input id="signup-password" name="password" type="password" autocomplete="new-password" required minlength="6"
-              placeholder="Minimal 6 karakter"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm shadow-sm outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15" />
-          </div>
-
-          <p class="rounded-lg bg-slate-100 p-3 text-xs leading-relaxed text-slate-500">
-            Akun baru otomatis terdaftar sebagai <strong class="text-slate-700">murid</strong>.
-            Akun guru diaktifkan oleh admin sekolah.
-          </p>
-
-          <button type="submit"
-            class="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-60">
-            Buat akun
           </button>
         </form>
 
