@@ -269,3 +269,5 @@ Untuk menjaga detail riwayat saat bank soal diedit, jalankan
 `supabase/10-snapshot-hasil.sql`. Snapshot berlaku untuk hasil ujian baru.
 
 Untuk monitoring siswa aktif, jalankan `supabase/11-monitoring-ujian.sql`.
+
+Untuk akun guru dan penugasan kelas, jalankan `supabase/12-guru-kelas.sql`.

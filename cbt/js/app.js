@@ -102,6 +102,7 @@ async function loadProfile(user) {
 const MENU = {
   admin: [
     { icon: "👥", title: "Kelola Siswa", desc: "Import, edit, reset password, dan hapus akun siswa.", href: "guru-siswa.html" },
+    { icon: "👨‍🏫", title: "Kelola Guru", desc: "Buat akun guru dan atur kelas yang diajar.", href: "admin-guru.html" },
     { icon: "📡", title: "Monitoring Ujian", desc: "Lihat siswa yang sedang mengerjakan ujian.", href: "admin-monitor.html" },
   ],
   guru: [
