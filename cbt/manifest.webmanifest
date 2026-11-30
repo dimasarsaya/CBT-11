@@ -1,0 +1,14 @@
+{
+  "name": "CBT SMPN 11 Depok",
+  "short_name": "CBT SMPN 11",
+  "description": "Computer Based Test SMPN 11 Depok",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1f5f9",
+  "theme_color": "#4f46e5",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

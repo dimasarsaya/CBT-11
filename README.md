@@ -49,6 +49,12 @@ Jalankan file SQL di Supabase SQL Editor sesuai urutan:
 6. `cbt/supabase/06-target-kelas.sql`
 7. `cbt/supabase/07-admin.sql`
 
+## Install di Android
+
+CBT11 dapat dipasang sebagai PWA dari Chrome Android. Aplikasi harus dibuka
+melalui domain HTTPS (atau `localhost` saat testing). Buka `index.html`, pilih
+menu Chrome `...`, lalu pilih **Tambahkan ke layar utama** atau **Install app**.
+
 ## Deploy lokal di PC
 
 Panduan lengkap tersedia di [`docs/DEPLOY-PC.md`](docs/DEPLOY-PC.md).

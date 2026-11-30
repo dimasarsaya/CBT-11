@@ -86,6 +86,15 @@ if (CONFIG_MISSING) {
   console.info("[CBT] Konfigurasi Supabase terbaca. URL:", SUPABASE_URL);
 }
 
+// Membuat CBT dapat dipasang sebagai aplikasi di Android/Chrome.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((error) => {
+      console.warn("Service worker CBT tidak terdaftar:", error.message);
+    });
+  });
+}
+
 // Pesan error Supabase -> bahasa Indonesia
 window.CBT.friendlyError = function (message) {
   const m = String(message || "").toLowerCase();
