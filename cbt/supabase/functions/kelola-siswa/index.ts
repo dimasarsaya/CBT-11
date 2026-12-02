@@ -14,7 +14,7 @@ Deno.serve(async (request) => {
   const { data: { user } } = await anon.auth.getUser();
   if (!user) return out({ error: "Sesi login tidak valid." }, 401);
   const { data: guru } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
-  if (!["guru", "admin"].includes(guru?.role)) return out({ error: "Hanya guru atau admin yang dapat mengelola siswa." }, 403);
+  if (guru?.role !== "admin") return out({ error: "Hanya administrator yang dapat mengelola siswa." }, 403);
 
   let body: { action?: string; id?: string; nama?: string; kelas_id?: number };
   try { body = await request.json(); } catch { return out({ error: "Data tidak valid." }, 400); }

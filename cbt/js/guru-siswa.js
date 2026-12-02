@@ -194,7 +194,7 @@ $("btn-hapus-massal").addEventListener("click", async () => {
 async function boot() {
   const { data: { session } } = await db.auth.getSession(); if (!session) return location.replace("index.html");
   const { data: profile } = await db.from("profiles").select("nama_lengkap,role").eq("id", session.user.id).maybeSingle();
-  if (!profile || !["guru", "admin"].includes(profile.role)) return location.replace("app.html");
+  if (!profile || profile.role !== "admin") return location.replace("app.html");
   const kelas = await db.from("kelas").select("id,nama").order("urutan");
   state.kelas = kelas.data || [];
   renderKelasFilter();
